@@ -1,0 +1,39 @@
+/**
+ * Additive tables for the features added after the first spec: field role-play
+ * conversations and multi-modal practice. The original schema above is kept
+ * exactly as specified; nothing here alters those tables.
+ */
+export const extraSchemaStatements: string[] = [
+  `CREATE TABLE IF NOT EXISTS roleplay_sessions (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_id UUID NOT NULL,
+    field VARCHAR(60) NOT NULL,
+    mode VARCHAR(20) NOT NULL DEFAULT 'work' CHECK (mode IN ('work','interview')),
+    scenario_ar TEXT NOT NULL,
+    scenario_en TEXT NOT NULL,
+    ai_role_ar VARCHAR(160) NOT NULL,
+    ai_role_en VARCHAR(160) NOT NULL,
+    user_role_ar VARCHAR(160) NOT NULL,
+    user_role_en VARCHAR(160) NOT NULL,
+    feedback JSONB,
+    created_at TIMESTAMP DEFAULT NOW()
+)`,
+  `ALTER TABLE roleplay_sessions ADD COLUMN IF NOT EXISTS mode VARCHAR(20) NOT NULL DEFAULT 'work'`,
+  `ALTER TABLE roleplay_sessions ADD COLUMN IF NOT EXISTS feedback JSONB`,
+  `CREATE INDEX IF NOT EXISTS idx_roleplay_user ON roleplay_sessions(user_id, session_id)`,
+  `CREATE TABLE IF NOT EXISTS practice_results (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    lesson_id INT REFERENCES lessons(id) ON DELETE SET NULL,
+    kind VARCHAR(20) NOT NULL,
+    score INT NOT NULL DEFAULT 0,
+    total INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW()
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_practice_user ON practice_results(user_id, created_at)`,
+  // One card per word per learner: drop older duplicates, then make it a rule.
+  `DELETE FROM vocabulary a USING vocabulary b
+    WHERE a.user_id = b.user_id AND lower(a.word) = lower(b.word) AND a.id > b.id`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_vocabulary_user_word ON vocabulary (user_id, lower(word))`,
+];

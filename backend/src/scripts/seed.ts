@@ -1,0 +1,249 @@
+import { z } from 'zod';
+import { closePool, query } from '../config/db';
+import { env } from '../config/env';
+import { descriptorFor } from '../data/cefr';
+import { CURRICULUM } from '../data/curriculum';
+import { aiConfigured, chatJSON } from '../services/aiService';
+import { JSON_ONLY_REMINDER, LESSON_CONTENT_AGENT, systemMessage, userMessage } from '../services/prompts';
+import { chunkTranscript, fetchTranscript } from '../services/youtube';
+
+const aiLessonSchema = z.object({
+  title_ar: z.string().min(3),
+  title_en: z.string().min(3),
+  content_ar: z.string().min(40),
+  content_en: z.string().min(40),
+  task_prompt_ar: z.string().min(5),
+  task_prompt_en: z.string().min(5),
+  task_type: z.enum(['writing', 'speaking', 'quiz']),
+  ai_grading_criteria: z.string().min(5),
+});
+
+interface LessonOverride {
+  titleAr: string;
+  titleEn: string;
+  contentAr: string;
+  contentEn: string;
+  taskPromptAr: string;
+  taskPromptEn: string;
+  taskType: 'writing' | 'speaking' | 'quiz';
+  criteria: string;
+  startSec: number;
+  endSec: number;
+}
+
+/**
+ * Turns the 100-hour video transcript into lesson content with the AI.
+ * Any failure (no key, YouTube refusing the transcript, bad JSON) leaves the
+ * built-in curriculum in place, so the seed always finishes.
+ */
+async function buildOverrides(): Promise<Map<string, LessonOverride>> {
+  const overrides = new Map<string, LessonOverride>();
+
+  if (!aiConfigured) {
+    console.log('[seed] AI is not configured, so the built-in curriculum is used');
+    return overrides;
+  }
+
+  const segments = await fetchTranscript(env.YOUTUBE_VIDEO_ID);
+  if (!segments) {
+    console.log('[seed] transcript unavailable, so the built-in curriculum is used');
+    return overrides;
+  }
+
+  const chunks = chunkTranscript(segments, 600);
+  console.log(`[seed] transcript split into ${chunks.length} chunks of about 10 minutes`);
+
+  let chunkIndex = 0;
+  for (const level of CURRICULUM) {
+    for (const lesson of level.lessons) {
+      const chunk = chunks[chunkIndex];
+      chunkIndex += 1;
+      if (!chunk) continue;
+      try {
+        const payload = await chatJSON<unknown>(
+          [
+            systemMessage(LESSON_CONTENT_AGENT(lesson.titleAr, lesson.titleEn, chunk.text)),
+            userMessage('اكتب الدرس الآن بالشكل المطلوب.'),
+          ],
+          { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER },
+        );
+        const parsed = aiLessonSchema.parse(payload);
+        overrides.set(`${level.code}:${lesson.titleEn}`, {
+          titleAr: parsed.title_ar,
+          titleEn: parsed.title_en,
+          contentAr: parsed.content_ar,
+          contentEn: parsed.content_en,
+          taskPromptAr: parsed.task_prompt_ar,
+          taskPromptEn: parsed.task_prompt_en,
+          taskType: parsed.task_type,
+          criteria: parsed.ai_grading_criteria,
+          startSec: chunk.startSec,
+          endSec: chunk.endSec,
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`[seed] AI content failed for ${level.code} / ${lesson.titleEn}: ${reason}`);
+      }
+    }
+  }
+
+  console.log(`[seed] ${overrides.size} lessons generated from the transcript`);
+  return overrides;
+}
+
+async function main(): Promise<void> {
+  const overrides = await buildOverrides();
+  let lessonCount = 0;
+  let taskCount = 0;
+
+  for (const [levelIndex, level] of CURRICULUM.entries()) {
+    const descriptor = descriptorFor(level.code);
+    const levels = await query<{ id: number }>(
+      `INSERT INTO levels (code, title_ar, title_en, description_ar, description_en, "order")
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (code) DO UPDATE
+         SET title_ar = EXCLUDED.title_ar,
+             title_en = EXCLUDED.title_en,
+             description_ar = EXCLUDED.description_ar,
+             description_en = EXCLUDED.description_en,
+             "order" = EXCLUDED."order"
+       RETURNING id`,
+      [
+        level.code,
+        level.titleAr,
+        level.titleEn,
+        `${level.descriptionAr}\n${descriptor.canDoAr}`,
+        `${level.descriptionEn}\n${descriptor.canDoEn}`,
+        levelIndex + 1,
+      ],
+    );
+    const levelId = levels.rows[0].id;
+
+    for (const [lessonIndex, lesson] of level.lessons.entries()) {
+      const override = overrides.get(`${level.code}:${lesson.titleEn}`);
+      const values = {
+        titleAr: override?.titleAr ?? lesson.titleAr,
+        titleEn: override?.titleEn ?? lesson.titleEn,
+        contentAr: override?.contentAr ?? lesson.contentAr,
+        contentEn: override?.contentEn ?? lesson.contentEn,
+        startSec: override?.startSec ?? 0,
+        endSec: override?.endSec ?? 0,
+        order: lessonIndex + 1,
+      };
+
+      const existing = await query<{ id: number }>(
+        'SELECT id FROM lessons WHERE level_id = $1 AND "order" = $2',
+        [levelId, values.order],
+      );
+
+      let lessonId: number;
+      if (existing.rows[0]) {
+        lessonId = existing.rows[0].id;
+        await query(
+          `UPDATE lessons
+              SET title_ar = $2, title_en = $3, content_ar = $4, content_en = $5,
+                  video_id = $6, video_start_sec = $7, video_end_sec = $8, is_locked = $9
+            WHERE id = $1`,
+          [
+            lessonId,
+            values.titleAr,
+            values.titleEn,
+            values.contentAr,
+            values.contentEn,
+            env.YOUTUBE_VIDEO_ID,
+            values.startSec,
+            values.endSec,
+            values.order > 1,
+          ],
+        );
+      } else {
+        const inserted = await query<{ id: number }>(
+          `INSERT INTO lessons
+            (level_id, title_ar, title_en, content_ar, content_en, video_id, video_start_sec, video_end_sec, "order", is_locked)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+           RETURNING id`,
+          [
+            levelId,
+            values.titleAr,
+            values.titleEn,
+            values.contentAr,
+            values.contentEn,
+            env.YOUTUBE_VIDEO_ID,
+            values.startSec,
+            values.endSec,
+            values.order,
+            values.order > 1,
+          ],
+        );
+        lessonId = inserted.rows[0].id;
+      }
+      lessonCount += 1;
+
+      const taskValues = {
+        type: override?.taskType ?? lesson.task.type,
+        promptAr: override?.taskPromptAr ?? lesson.task.promptAr,
+        promptEn: override?.taskPromptEn ?? lesson.task.promptEn,
+        correctAnswer: lesson.task.correctAnswer,
+        criteria: override?.criteria ?? lesson.task.criteria,
+      };
+
+      const existingTask = await query<{ id: number }>(
+        'SELECT id FROM tasks WHERE lesson_id = $1 ORDER BY id ASC LIMIT 1',
+        [lessonId],
+      );
+      if (existingTask.rows[0]) {
+        await query(
+          `UPDATE tasks
+              SET type = $2, prompt_ar = $3, prompt_en = $4, correct_answer = $5, ai_grading_criteria = $6
+            WHERE id = $1`,
+          [
+            existingTask.rows[0].id,
+            taskValues.type,
+            taskValues.promptAr,
+            taskValues.promptEn,
+            taskValues.correctAnswer,
+            taskValues.criteria,
+          ],
+        );
+      } else {
+        await query(
+          `INSERT INTO tasks (lesson_id, type, prompt_ar, prompt_en, correct_answer, ai_grading_criteria)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
+          [
+            lessonId,
+            taskValues.type,
+            taskValues.promptAr,
+            taskValues.promptEn,
+            taskValues.correctAnswer,
+            taskValues.criteria,
+          ],
+        );
+      }
+      taskCount += 1;
+    }
+  }
+
+  const counts = await query<{ levels: number; lessons: number; tasks: number }>(
+    `SELECT (SELECT COUNT(*) FROM levels)::int AS levels,
+            (SELECT COUNT(*) FROM lessons)::int AS lessons,
+            (SELECT COUNT(*) FROM tasks)::int AS tasks`,
+  );
+  const summary = counts.rows[0];
+  console.log(
+    `[seed] wrote ${lessonCount} lessons and ${taskCount} tasks; database now has ${summary.levels} levels, ${summary.lessons} lessons, ${summary.tasks} tasks`,
+  );
+
+  if (summary.lessons < 36) {
+    throw new Error(`Seed finished with only ${summary.lessons} lessons; expected at least 36`);
+  }
+}
+
+main()
+  .then(async () => {
+    await closePool();
+  })
+  .catch(async (error) => {
+    console.error('[seed] failed', error);
+    await closePool();
+    process.exit(1);
+  });

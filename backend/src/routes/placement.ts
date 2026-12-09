@@ -1,0 +1,222 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { query } from '../config/db';
+import { PLACEMENT_BANK, PlacementQuestion, PlacementSkill } from '../data/placementBank';
+import { authenticate } from '../middleware/authenticate';
+import { aiConfigured, chatJSON } from '../services/aiService';
+import { JSON_ONLY_REMINDER, PLACEMENT_TEST_AGENT, systemMessage, userMessage } from '../services/prompts';
+import { CEFR_ORDER, CefrLevel, UserRow } from '../types/models';
+import { AppError, asyncHandler, ok } from '../utils/http';
+
+export const placementRouter = Router();
+
+const AI_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const FALLBACK_CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface QuestionSet {
+  questions: PlacementQuestion[];
+  source: 'ai' | 'fallback';
+  createdAt: number;
+}
+
+let questionSet: QuestionSet | null = null;
+
+const aiQuestionSchema = z.object({
+  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']),
+  question: z.string().min(5),
+  options: z.array(z.string().min(1)).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  skill: z.enum(['grammar', 'vocabulary', 'reading']),
+});
+
+const aiPayloadSchema = z.object({ questions: z.array(aiQuestionSchema).min(8) });
+
+function isFresh(set: QuestionSet | null): set is QuestionSet {
+  if (!set) return false;
+  const ttl = set.source === 'ai' ? AI_CACHE_TTL_MS : FALLBACK_CACHE_TTL_MS;
+  return Date.now() - set.createdAt < ttl;
+}
+
+function normalise(questions: Array<Omit<PlacementQuestion, 'id'>>): PlacementQuestion[] {
+  return questions.map((question, index) => ({ ...question, id: `q${index + 1}` }));
+}
+
+async function generateWithAi(): Promise<PlacementQuestion[]> {
+  const payload = await chatJSON<unknown>(
+    [systemMessage(PLACEMENT_TEST_AGENT), userMessage('ولّد الأسئلة الآن.')],
+    { temperature: 0.5, jsonReminder: JSON_ONLY_REMINDER },
+  );
+  const parsed = aiPayloadSchema.parse(payload);
+  return normalise(
+    parsed.questions.map((question) => ({
+      level: question.level,
+      question: question.question,
+      options: question.options,
+      correctIndex: question.correctIndex,
+      skill: question.skill,
+    })),
+  );
+}
+
+async function getQuestionSet(): Promise<QuestionSet> {
+  if (isFresh(questionSet)) return questionSet;
+
+  if (aiConfigured) {
+    try {
+      const generated = await generateWithAi();
+      const questions = [...generated];
+      for (const fallback of PLACEMENT_BANK) {
+        if (questions.length >= 20) break;
+        questions.push(fallback);
+      }
+      questionSet = { questions: normalise(questions).slice(0, 20), source: 'ai', createdAt: Date.now() };
+      return questionSet;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(`[placement] AI generation failed (${reason}); using the built-in question bank`);
+    }
+  }
+
+  questionSet = {
+    questions: normalise(PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest)),
+    source: 'fallback',
+    createdAt: Date.now(),
+  };
+  return questionSet;
+}
+
+function toAnswerIndex(question: PlacementQuestion, answer: number | string): number | null {
+  if (typeof answer === 'number') {
+    return Number.isInteger(answer) && answer >= 0 && answer < question.options.length ? answer : null;
+  }
+  const trimmed = answer.trim();
+  const asNumber = Number(trimmed);
+  if (trimmed !== '' && Number.isInteger(asNumber) && asNumber >= 0 && asNumber < 4) return asNumber;
+  const optionIndex = question.options.findIndex(
+    (option) => option.trim().toLowerCase() === trimmed.toLowerCase(),
+  );
+  return optionIndex === -1 ? null : optionIndex;
+}
+
+function decideLevel(perLevel: Map<CefrLevel, { correct: number; total: number }>): CefrLevel {
+  let determined: CefrLevel = 'A1';
+  for (const level of CEFR_ORDER) {
+    const stats = perLevel.get(level);
+    if (!stats || stats.total === 0) break;
+    if (stats.correct / stats.total >= 0.5) determined = level;
+    else break;
+  }
+  return determined;
+}
+
+function summariseSkills(
+  perSkill: Map<PlacementSkill, { correct: number; total: number }>,
+): { strengths: PlacementSkill[]; weaknesses: PlacementSkill[] } {
+  const strengths: PlacementSkill[] = [];
+  const weaknesses: PlacementSkill[] = [];
+  for (const [skill, stats] of perSkill) {
+    if (stats.total === 0) continue;
+    const ratio = stats.correct / stats.total;
+    if (ratio >= 0.7) strengths.push(skill);
+    if (ratio < 0.5) weaknesses.push(skill);
+  }
+  return { strengths, weaknesses };
+}
+
+placementRouter.get(
+  '/questions',
+  authenticate,
+  asyncHandler(async (_req, res) => {
+    const set = await getQuestionSet();
+    return ok(res, {
+      questions: set.questions.map(({ correctIndex: _correctIndex, ...rest }) => rest),
+      source: set.source,
+    });
+  }),
+);
+
+const submitSchema = z.object({
+  answers: z
+    .array(
+      z.object({
+        questionId: z.string().min(1),
+        answer: z.union([z.number(), z.string()]),
+      }),
+    )
+    .min(1),
+});
+
+placementRouter.post(
+  '/submit',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const body = submitSchema.parse(req.body);
+    const set = await getQuestionSet();
+    const byId = new Map(set.questions.map((question) => [question.id, question] as const));
+
+    const perLevel = new Map<CefrLevel, { correct: number; total: number }>();
+    const perSkill = new Map<PlacementSkill, { correct: number; total: number }>();
+    const details: Array<{ questionId: string; level: CefrLevel; skill: PlacementSkill; correct: boolean }> = [];
+    let correctCount = 0;
+
+    for (const answer of body.answers) {
+      const question = byId.get(answer.questionId);
+      if (!question) continue;
+      const given = toAnswerIndex(question, answer.answer);
+      const correct = given !== null && given === question.correctIndex;
+      if (correct) correctCount += 1;
+
+      const levelStats = perLevel.get(question.level) ?? { correct: 0, total: 0 };
+      levelStats.total += 1;
+      if (correct) levelStats.correct += 1;
+      perLevel.set(question.level, levelStats);
+
+      const skillStats = perSkill.get(question.skill) ?? { correct: 0, total: 0 };
+      skillStats.total += 1;
+      if (correct) skillStats.correct += 1;
+      perSkill.set(question.skill, skillStats);
+
+      details.push({ questionId: question.id, level: question.level, skill: question.skill, correct });
+    }
+
+    if (details.length === 0) {
+      throw new AppError('None of the submitted answers matched the current question set', 400);
+    }
+
+    const level = decideLevel(perLevel);
+    const { strengths, weaknesses } = summariseSkills(perSkill);
+    const user: UserRow = req.user!;
+
+    await query(
+      'UPDATE users SET current_level = $2, placement_done = TRUE WHERE id = $1',
+      [user.id, level],
+    );
+    await query(
+      `INSERT INTO placement_results (user_id, level_determined, details)
+       VALUES ($1, $2, $3)`,
+      [
+        user.id,
+        level,
+        JSON.stringify({
+          source: set.source,
+          correctCount,
+          total: details.length,
+          perLevel: Object.fromEntries(perLevel),
+          perSkill: Object.fromEntries(perSkill),
+          strengths,
+          weaknesses,
+          answers: details,
+        }),
+      ],
+    );
+
+    return ok(res, {
+      level,
+      strengths,
+      weaknesses,
+      correctCount,
+      total: details.length,
+      source: set.source,
+    });
+  }),
+);

@@ -1,0 +1,46 @@
+import path from 'path';
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(5000),
+  DATABASE_URL: z.string().min(1),
+  JWT_SECRET: z.string().min(16),
+  JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  AI_PROVIDER: z.enum(['groq', 'openai']).default('groq'),
+  GROQ_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_BASE_URL: z.string().min(1).default('https://api.openai.com/v1'),
+  AI_MODEL: z.string().min(1).default('llama-3.3-70b-versatile'),
+  YOUTUBE_VIDEO_ID: z.string().min(1).default('nSrjNHK6slw'),
+  CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  const issues = parsed.error.issues
+    .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
+    .join('\n');
+  throw new Error(
+    `Invalid environment configuration:\n${issues}\nCopy backend/.env.example to backend/.env and fill in the values.`,
+  );
+}
+
+const raw = parsed.data;
+
+export const env = {
+  ...raw,
+  corsOrigins: raw.CORS_ORIGIN.split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0),
+};
+
+export const aiConfigured =
+  raw.AI_PROVIDER === 'groq' ? Boolean(raw.GROQ_API_KEY) : Boolean(raw.OPENAI_API_KEY);
+
+export const AI_NOT_CONFIGURED_MESSAGE =
+  'AI is not configured yet: add GROQ_API_KEY (or OPENAI_API_KEY) to the backend environment.';

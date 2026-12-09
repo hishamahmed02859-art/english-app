@@ -1,0 +1,169 @@
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  uiLanguage: 'ar' | 'en';
+  currentLevel: CefrLevel;
+  placementDone: boolean;
+  xp: number;
+  streakDays: number;
+  lastActive: string | null;
+  createdAt: string;
+}
+
+export interface LevelSummary {
+  code: CefrLevel;
+  titleAr: string;
+  titleEn: string;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  order: number;
+  locked: boolean;
+  completedLessons: number;
+  totalLessons: number;
+}
+
+export interface LessonSummary {
+  id: number;
+  titleAr: string;
+  titleEn: string;
+  order: number;
+  locked: boolean;
+  status: 'not_started' | 'in_progress' | 'completed';
+  score: number;
+  videoStartSec: number;
+}
+
+export interface TaskDetail {
+  id: number;
+  type: 'writing' | 'speaking' | 'quiz';
+  promptAr: string;
+  promptEn: string;
+  progress: { status: string; userAnswer: string | null; aiFeedback: string | null } | null;
+}
+
+export interface LessonDetail {
+  lesson: {
+    id: number;
+    levelCode: CefrLevel;
+    titleAr: string;
+    titleEn: string;
+    contentAr: string;
+    contentEn: string;
+    order: number;
+    status: string;
+    score: number;
+  };
+  video: {
+    videoId: string;
+    startSec: number;
+    endSec: number;
+    isFullVideo: boolean;
+    suggestedStartMinute: number;
+    youtubeUrl: string;
+  };
+  task: TaskDetail | null;
+}
+
+export interface DailyTask {
+  id: number;
+  descriptionAr: string;
+  descriptionEn: string;
+  dueDate: string;
+  status: 'pending' | 'completed';
+  relatedLessonId: number | null;
+}
+
+export interface PlacementQuestion {
+  id: string;
+  level: CefrLevel;
+  question: string;
+  options: string[];
+  skill: 'grammar' | 'vocabulary' | 'reading';
+}
+
+export interface PlacementResult {
+  level: CefrLevel;
+  strengths: string[];
+  weaknesses: string[];
+  correctCount: number;
+  total: number;
+  source: 'ai' | 'fallback';
+}
+
+export interface TutorReply {
+  en: string;
+  ar: string;
+  questionEn: string;
+  correctionEn: string | null;
+  correctionAr: string | null;
+  text: string;
+}
+
+export interface ChatMessage {
+  id: number | string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt?: string;
+}
+
+export interface VocabularyWord {
+  id: number;
+  word: string;
+  translationAr: string;
+  exampleSentence: string | null;
+  nextReviewDate: string;
+  intervalDays: number;
+  easeFactor: number;
+  repetitions: number;
+}
+
+export interface RoleplayField {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  hint: string;
+}
+
+export interface RoleplaySessionInfo {
+  sessionId: string;
+  field: string;
+  mode: 'work' | 'interview';
+  scenarioAr: string;
+  scenarioEn: string;
+  aiRoleAr: string;
+  aiRoleEn: string;
+  userRoleAr: string;
+  userRoleEn: string;
+}
+
+export interface RoleplayFeedback {
+  overall_ar: string;
+  score_label: string;
+  strengths_ar: string[];
+  improvements_ar: string[];
+  corrections: Array<{ original: string; corrected: string; note_ar: string }>;
+  next_steps_ar: string[];
+}
+
+export type PracticeKind = 'sentence' | 'gapfill' | 'audio' | 'visual';
+
+export interface PracticeExercise {
+  id: string;
+  sentence?: string;
+  words?: string[];
+  options?: string[];
+  correctIndex?: number;
+  word?: string;
+  arabic?: string;
+  emoji?: string;
+  translationAr?: string | null;
+}
+
+export interface PracticeSet {
+  kind: PracticeKind;
+  source: 'ai' | 'fallback';
+  exercises: PracticeExercise[];
+}

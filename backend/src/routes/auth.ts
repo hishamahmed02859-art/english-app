@@ -1,0 +1,84 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
+import { query } from '../config/db';
+import { authenticate } from '../middleware/authenticate';
+import { findUserByEmail, toPublicUser } from '../services/users';
+import { UserRow } from '../types/models';
+import { AppError, asyncHandler, ok } from '../utils/http';
+import { signToken } from '../utils/jwt';
+
+export const authRouter = Router();
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  email: z.string().trim().email('Enter a valid email address').max(255),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(100),
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+authRouter.post(
+  '/register',
+  asyncHandler(async (req, res) => {
+    const body = registerSchema.parse(req.body);
+    const email = body.email.toLowerCase();
+    const existing = await findUserByEmail(email);
+    if (existing) throw new AppError('An account with this email already exists', 409);
+
+    const passwordHash = await bcrypt.hash(body.password, 10);
+    const { rows } = await query<UserRow>(
+      `INSERT INTO users (name, email, password_hash, last_active)
+       VALUES ($1, $2, $3, CURRENT_DATE)
+       RETURNING *`,
+      [body.name, email, passwordHash],
+    );
+    const user = rows[0];
+    return ok(res, { token: signToken(user.id), user: toPublicUser(user) }, 201);
+  }),
+);
+
+authRouter.post(
+  '/login',
+  asyncHandler(async (req, res) => {
+    const body = loginSchema.parse(req.body);
+    const user = await findUserByEmail(body.email);
+    if (!user) throw new AppError('Email or password is incorrect', 401);
+
+    const matches = await bcrypt.compare(body.password, user.password_hash);
+    if (!matches) throw new AppError('Email or password is incorrect', 401);
+
+    return ok(res, { token: signToken(user.id), user: toPublicUser(user) });
+  }),
+);
+
+authRouter.get(
+  '/me',
+  authenticate,
+  asyncHandler(async (req, res) => ok(res, { user: toPublicUser(req.user!) })),
+);
+
+const preferencesSchema = z.object({
+  uiLanguage: z.enum(['ar', 'en']).optional(),
+  name: z.string().trim().min(2).max(100).optional(),
+});
+
+authRouter.patch(
+  '/me',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const body = preferencesSchema.parse(req.body);
+    const { rows } = await query<UserRow>(
+      `UPDATE users
+          SET ui_language = COALESCE($2, ui_language),
+              name = COALESCE($3, name)
+        WHERE id = $1
+        RETURNING *`,
+      [req.user!.id, body.uiLanguage ?? null, body.name ?? null],
+    );
+    return ok(res, { user: toPublicUser(rows[0]) });
+  }),
+);
