@@ -17,7 +17,7 @@ import type { ExamAnswer, ExamItem } from '../exams/types';
 
 export const examsRouter = Router();
 
-const LEVEL_CODES: CefrLevel[] = CEFR_ORDER.filter((level) => level !== 'C2');
+const LEVEL_CODES: CefrLevel[] = [...CEFR_ORDER];
 
 function blueprintFor(
   kind: string,

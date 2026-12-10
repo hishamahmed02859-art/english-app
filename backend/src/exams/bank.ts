@@ -7,6 +7,58 @@ import type { ListenWriteItem, McqItem, SpokenItem } from './types';
  * missing, so an exam never fails to open. Same shapes as the generated items,
  * so grading cannot tell them apart.
  */
+export const FALLBACK_A0_MCQ: McqItem[] = [
+  {
+    id: 'fa0-mcq-1',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Which word starts with the sound /b/ ?',
+    options: ['cat', 'ball', 'sun', 'moon'],
+    correctIndex: 1,
+    skill: 'vocabulary',
+  },
+  {
+    id: 'fa0-mcq-2',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Choose the correct greeting in the morning.',
+    options: ['Good night', 'Good morning', 'Goodbye', 'See you'],
+    correctIndex: 1,
+    skill: 'vocabulary',
+  },
+  {
+    id: 'fa0-mcq-3',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Complete: I ___ a student.',
+    options: ['is', 'am', 'are', 'be'],
+    correctIndex: 1,
+    skill: 'grammar',
+  },
+];
+
+export const FALLBACK_A0_SPOKEN: SpokenItem[] = [
+  {
+    id: 'fa0-spoken-1',
+    kind: 'spoken',
+    level: 'A0',
+    prompt: 'Say your name and say hello.',
+    hintAr: 'قول اسمك وقول أهلاً.',
+    keyPoints: ['name', 'greeting', 'simple words'],
+  },
+];
+
+export const FALLBACK_A0_LISTEN: ListenWriteItem[] = [
+  {
+    id: 'fa0-listen-1',
+    kind: 'listen_write',
+    level: 'A0',
+    audioText: 'Hello. My name is Ali.',
+    answerText: 'Hello. My name is Ali.',
+    hintAr: 'اسمع واكتب الجملة زي ما سمعتها.',
+  },
+];
+
 export const FALLBACK_MCQ: McqItem[] = PLACEMENT_BANK.filter((question) => question.level !== 'C2').map(
   (question) => ({
     id: `fb-${question.id}`,
@@ -17,7 +69,7 @@ export const FALLBACK_MCQ: McqItem[] = PLACEMENT_BANK.filter((question) => quest
     correctIndex: question.correctIndex,
     skill: question.skill,
   }),
-);
+).concat(FALLBACK_A0_MCQ);
 
 export const FALLBACK_SPOKEN: SpokenItem[] = [
   {
@@ -108,7 +160,7 @@ export const FALLBACK_LISTEN: ListenWriteItem[] = [
 export function fallbackFor(level: CefrLevel) {
   return {
     mcq: FALLBACK_MCQ.filter((item) => item.level === level),
-    spoken: FALLBACK_SPOKEN.filter((item) => item.level === level),
-    listen_write: FALLBACK_LISTEN.filter((item) => item.level === level),
+    spoken: [...FALLBACK_A0_SPOKEN, ...FALLBACK_SPOKEN].filter((item) => item.level === level),
+    listen_write: [...FALLBACK_A0_LISTEN, ...FALLBACK_LISTEN].filter((item) => item.level === level),
   };
 }

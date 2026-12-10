@@ -10,7 +10,7 @@ export const schemaStatements: string[] = [
     name VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     ui_language VARCHAR(5) DEFAULT 'ar' CHECK (ui_language IN ('ar','en')),
-    current_level VARCHAR(5) DEFAULT 'A1',
+    current_level VARCHAR(5) DEFAULT 'A0',
     placement_done BOOLEAN DEFAULT FALSE,
     xp INT DEFAULT 0,
     streak_days INT DEFAULT 0,

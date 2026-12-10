@@ -104,4 +104,17 @@ export const extraSchemaStatements: string[] = [
     created_at TIMESTAMP DEFAULT NOW()
 )`,
   `CREATE INDEX IF NOT EXISTS idx_exam_sessions_user ON exam_sessions(user_id, created_at DESC)`,
+  // A0 ladder: the programme starts below A1, matching the video's first chapter.
+  `INSERT INTO levels (code, title_ar, title_en, description_ar, description_en, "order")
+   VALUES ('A0', 'من الصفر', 'Absolute beginner',
+           'الحروف والأصوات وأول الكلمات والجمل القصيرة.',
+           'Letters, sounds, first words and short sentences.', 1)
+   ON CONFLICT (code) DO UPDATE SET "order" = 1`,
+  `UPDATE levels SET "order" = 2 WHERE code = 'A1'`,
+  `UPDATE levels SET "order" = 3 WHERE code = 'A2'`,
+  `UPDATE levels SET "order" = 4 WHERE code = 'B1'`,
+  `UPDATE levels SET "order" = 5 WHERE code = 'B2'`,
+  `UPDATE levels SET "order" = 6 WHERE code = 'C1'`,
+  `UPDATE levels SET "order" = 7 WHERE code = 'C2'`,
+  `ALTER TABLE users ALTER COLUMN current_level SET DEFAULT 'A0'`,
 ];

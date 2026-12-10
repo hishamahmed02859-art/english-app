@@ -82,7 +82,7 @@
   },
   "placement": {
     "title": "Placement test",
-    "intro": "20 questions from A1 to C2. Answer what you know; this is not an exam.",
+    "intro": "20 questions from A0 to C1. Answer what you know; this is not an exam.",
     "start": "Start the test",
     "questionOf": "Question {{current}} of {{total}}",
     "submit": "See my level",
@@ -100,11 +100,12 @@
     "skillReading": "Reading",
     "none": "None",
     "reviewTitle": "Review your mistakes",
-    "noAnswer": "Not answered"
+    "noAnswer": "Not answered",
+    "placementHint": "20 quick questions that place you between A0 and C1"
   },
   "levels": {
     "title": "Levels",
-    "subtitle": "Six CEFR levels, from A1 to C2",
+    "subtitle": "Six CEFR levels, from A0 to C1",
     "lessonsCount": "{{count}} lessons",
     "openLevel": "Open level",
     "completedOf": "{{done}} of {{total}}",
@@ -295,7 +296,7 @@
   },
   "app": {
     "name": "English from Zero",
-    "tagline": "A balanced A1 to C2 curriculum"
+    "tagline": "A balanced A0 to C1 curriculum"
   },
   "admin": {
     "title": "Content admin",

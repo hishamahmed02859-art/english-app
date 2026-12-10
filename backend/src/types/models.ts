@@ -1,6 +1,7 @@
 export type UiLanguage = 'ar' | 'en';
-export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
-export const CEFR_ORDER: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export type CefrLevel = 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+/** The programme ladder: A0 to C1. C2 was dropped and stays out of the order. */
+export const CEFR_ORDER: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
 
 export interface UserRow {
   id: string;

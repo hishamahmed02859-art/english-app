@@ -41,6 +41,7 @@ export const PLACEMENT_BLUEPRINT: ExamBlueprint = {
   kind: 'placement',
   counts: { mcq: 10, spoken: 5, listen_write: 5 },
   levels: [
+    { level: 'A0', weight: 1 },
     { level: 'A1', weight: 1 },
     { level: 'A2', weight: 1 },
     { level: 'B1', weight: 1 },
@@ -61,6 +62,7 @@ export const FINAL_BLUEPRINT: ExamBlueprint = {
   kind: 'final',
   counts: { mcq: 15, spoken: 5, listen_write: 5 },
   levels: [
+    { level: 'A0', weight: 1 },
     { level: 'A1', weight: 1 },
     { level: 'A2', weight: 1 },
     { level: 'B1', weight: 1 },
