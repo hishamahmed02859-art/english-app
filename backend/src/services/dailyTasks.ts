@@ -5,17 +5,30 @@ import { todayUtc } from '../utils/dates';
 import { aiConfigured, chatJSON } from './aiService';
 import { DAILY_TASKS_AGENT, JSON_ONLY_REMINDER, systemMessage, userMessage } from './prompts';
 
-const payloadSchema = z.object({
-  tasks: z
-    .array(
-      z.object({
-        description_ar: z.string().min(3),
-        description_en: z.string().min(3),
-        related_lesson_id: z.number().int().nullable().optional(),
-      }),
-    )
-    .min(1),
+const taskSchema = z.object({
+  description_ar: z.string().min(3),
+  description_en: z.string().min(3),
+  related_lesson_id: z.number().int().nullable().optional(),
 });
+
+/**
+ * The model answers either with { tasks: [...] } or with a bare array, and a
+ * single bad field used to throw the whole batch away into the offline fallback.
+ * Both shapes are accepted and each task is checked on its own.
+ */
+function readTasks(payload: unknown): Array<z.infer<typeof taskSchema>> {
+  const list = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === 'object' && Array.isArray((payload as { tasks?: unknown }).tasks)
+      ? ((payload as { tasks: unknown[] }).tasks)
+      : [];
+  const tasks: Array<z.infer<typeof taskSchema>> = [];
+  for (const raw of list) {
+    const one = taskSchema.safeParse(raw);
+    if (one.success) tasks.push(one.data);
+  }
+  return tasks;
+}
 
 export interface DailyTaskRunResult {
   date: string;
@@ -115,9 +128,8 @@ export async function ensureDailyTasksForUser(userId: string, level: CefrLevel):
         ],
         { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 1400 },
       );
-      const parsed = payloadSchema.parse(payload);
       const tasks = [];
-      for (const task of parsed.tasks.slice(0, 3)) {
+      for (const task of readTasks(payload).slice(0, 3)) {
         let relatedLessonId: number | null = lesson?.id ?? null;
         if (typeof task.related_lesson_id === 'number') {
           const check = await query<{ id: number }>('SELECT id FROM lessons WHERE id = $1', [
