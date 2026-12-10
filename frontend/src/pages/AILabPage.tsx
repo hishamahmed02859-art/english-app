@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../lib/api';
 import { tutorApi } from '../lib/endpoints';
 import {
   getSpeechRate,
+  primeSpeech,
   recognitionSupport,
   speak,
   speechSupport,
@@ -247,6 +248,8 @@ export function AILabPage() {
       return;
     }
     setNotice('');
+    // Must happen inside the tap: iOS only lets later speech through after this.
+    primeSpeech();
     const support = recognitionSupport();
     if (!support.supported) {
       setNotice(support.reason === 'insecure' ? t('tutor.voiceInsecure') : t('tutor.micUnsupported'));

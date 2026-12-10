@@ -296,6 +296,26 @@ export function startListening(
   return recognition;
 }
 
+let speechPrimed = false;
+
+/**
+ * iPhone will not speak from a callback that runs later, such as after the answer
+ * comes back, unless it has already spoken something during a real tap. The mic
+ * tap primes it with a silent utterance so the reply is allowed through.
+ */
+export function primeSpeech(): void {
+  if (speechPrimed || !('speechSynthesis' in window)) return;
+  try {
+    const warm = new SpeechSynthesisUtterance(' ');
+    warm.volume = 0;
+    warm.rate = 2;
+    window.speechSynthesis.speak(warm);
+    speechPrimed = true;
+  } catch {
+    // Nothing to do: the reply still appears in writing.
+  }
+}
+
 let voicesCache: SpeechSynthesisVoice[] = [];
 
 function loadVoices(): void {
