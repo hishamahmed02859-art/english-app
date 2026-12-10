@@ -134,7 +134,7 @@ async function runGeneration(level: string, count: number, gapMs: number): Promi
                 : 'الدرس اللي فات مش بالشكل المطلوب. اكتبه تاني قصير ومباشر: الشرح وأمثلة ومفردات بس، من ٦ إلى ٩ سطور، من غير أي رموز ماركداون.',
             ),
           ],
-          { temperature: attempt === 1 ? 0.6 : 0.7, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 1200 },
+          { temperature: attempt === 1 ? 0.6 : 0.7, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 2600 },
         );
         const candidate = answerSchema.parse(payload);
         parsed = candidate;

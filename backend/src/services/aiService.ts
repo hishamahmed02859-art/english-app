@@ -36,7 +36,7 @@ const BUDGET = {
  * a refusal caused by one.
  */
 const BATCH_SHARE = {
-  tokensPerMinute: Number(process.env.AI_BATCH_TPM_SHARE ?? 0.4),
+  tokensPerMinute: Number(process.env.AI_BATCH_TPM_SHARE ?? 0.6),
   tokensPerDay: Number(process.env.AI_BATCH_TPD_SHARE ?? 0.65),
   requestsPerDay: Number(process.env.AI_BATCH_RPD_SHARE ?? 0.6),
 };
