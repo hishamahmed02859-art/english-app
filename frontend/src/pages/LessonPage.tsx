@@ -5,6 +5,7 @@ import ReactPlayer from 'react-player';
 import { ArrowRight, CheckCircle2, ExternalLink, Gamepad2, Mic, MicOff, PlusCircle } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { ShadowingCard } from '../components/ShadowingCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Input, Textarea } from '../components/Input';
 import { Modal } from '../components/Modal';
@@ -147,6 +148,9 @@ export function LessonPage() {
   }
 
   const { lesson, video, task } = detail;
+  // Shadowing at the end of every lesson repeats the lesson's own first English
+  // sentence, so the learner never practises text that is not in the lesson.
+  const shadowSentence = (lesson.contentEn.split(/(?<=[.!?])\s+/)[0] ?? '').trim();
   const isRtl = i18n.language === 'ar';
   const hasExtra = Boolean(lesson.contentExtraEn?.trim() || lesson.contentExtraAr?.trim());
   const title = lesson.titleEn;
@@ -306,6 +310,8 @@ export function LessonPage() {
           ) : null}
         </Card>
       ) : null}
+
+      {shadowSentence ? <ShadowingCard sentence={shadowSentence} /> : null}
 
       <Card>
         <h2 className="flex items-center gap-2 text-lg font-bold">

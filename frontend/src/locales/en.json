@@ -423,5 +423,14 @@
     "cardTitle": "Level {{level}} exam",
     "cardHint": "20 questions in three kinds: multiple choice, speaking, and listen-and-write. Every question comes back with the reason.",
     "cardCta": "Start the level exam"
+  },
+  "shadow": {
+    "title": "Shadowing",
+    "hint": "Listen to the sentence, then say it out loud. We compare each word we heard with the right word.",
+    "record": "Record your repeat",
+    "notUnderstood": "We could not make out anything in that recording, so this attempt is not scored. Try again somewhere quieter.",
+    "summary": "{{correct}} of {{total}} words right.",
+    "missed": "Words to practise: {{words}}",
+    "heard": "What we heard"
   }
 }
