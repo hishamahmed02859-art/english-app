@@ -36,6 +36,9 @@ export interface LiveVoice {
  * the device listens, the sentence sends itself when he pauses, the answer and
  * the correction are read out, and the microphone reopens for the next turn.
  * Only the words the recogniser heard ever reach the server, exactly as if typed.
+ *
+ * A screen that wants the words in its text box instead of sent passes a callback
+ * that fills the box and then calls stop(); nothing is sent on its behalf.
  */
 export function useLiveVoice(onUtterance: (text: string) => void): LiveVoice {
   const { t } = useTranslation();

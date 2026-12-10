@@ -376,7 +376,16 @@
     "hidden": "Arabic is hidden. Use the eye button to show it."
   },
   "voice": {
-    "hint": "Voice mode is on: speak and I listen. When you pause I answer out loud and keep the conversation going like a call. Tap the mic again to stop.",
+    "lessonTitle": "Talk it out",
+    "practiceTitle": "Talk about this practice",
+    "hint": "Tap the mic and speak English. I will hear you, answer out loud, and we take turns.",
+    "talk": "Talk",
+    "answerByVoice": "Answer by voice",
+    "placeholder": "Or type here if the mic is unavailable",
+    "autoSpeak": "Speak replies",
+    "on": "Voice on",
+    "off": "Voice off",
+    "feedback": "Feedback",
     "listeningNow": "Listening... speak",
     "speakingNow": "Answering... listen",
     "waiting": "Waiting for you",
@@ -387,7 +396,8 @@
     "unsupported": "This browser does not support speech recognition. Type instead, or use Chrome on Android.",
     "blocked": "The browser is not allowed to use the microphone. Allow the microphone for this site, then tap the mic again.",
     "network": "Speech recognition needs a connection and there is none right now. Type your message and I will answer.",
-    "noOutput": "This browser cannot speak text, so replies appear in writing only."
+    "noOutput": "This browser cannot speak text, so replies appear in writing only.",
+    "modeHint": "Voice mode is on: speak and I listen. When you pause I answer out loud and keep the conversation going like a call. Tap the mic again to stop."
   },
   "feedback": {
     "title": "Your feedback",

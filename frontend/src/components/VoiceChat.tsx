@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
+import { Send, Volume2, VolumeX } from 'lucide-react';
 import { Button } from './Button';
 import { Card } from './Card';
+import { VoiceButtons, VoiceInterimBubble, VoiceStatus } from './VoiceControls';
 import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 import { apiErrorMessage } from '../lib/api';
 import { tutorApi } from '../lib/endpoints';
-import { speak, startListening, stopSpeaking } from '../lib/speech';
+import { speak, stopSpeaking } from '../lib/speech';
+import { useLiveVoice } from '../lib/useLiveVoice';
 import type { TutorReply } from '../lib/types';
 
 interface Turn {
@@ -24,8 +26,9 @@ interface VoiceChatProps {
 }
 
 /**
- * A spoken back-and-forth with the tutor: the learner talks, the app transcribes,
- * the AI answers, the answer is read aloud, and the mic opens again for the next turn.
+ * A spoken back-and-forth with the tutor inside a lesson or a practice: the learner
+ * talks, the turn sends itself, the answer is read aloud, and the mic opens again.
+ * It runs on the same shared voice loop as the two chat screens.
  */
 export function VoiceChat({ title, openingContext, placeholder }: VoiceChatProps) {
   const { t } = useTranslation();
@@ -34,17 +37,18 @@ export function VoiceChat({ title, openingContext, placeholder }: VoiceChatProps
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
-  const [listening, setListening] = useState(false);
   const [sending, setSending] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [error, setError] = useState('');
 
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
-  const listeningRef = useRef(false);
   const nextId = useRef(1);
-  const sendRef = useRef<(text: string) => void>(() => {});
-  const startMicRef = useRef<() => void>(() => {});
   const turnsCountRef = useRef(0);
+  const sendingRef = useRef(false);
+  const sendRef = useRef<(text: string, spoken?: boolean) => void>(() => {});
+  const autoSpeakRef = useRef(autoSpeak);
+  autoSpeakRef.current = autoSpeak;
+
+  const voice = useLiveVoice((text) => sendRef.current(text, true));
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -53,36 +57,14 @@ export function VoiceChat({ title, openingContext, placeholder }: VoiceChatProps
     setTurns((current) => [...current, { ...turn, id: nextId.current++ }]);
   };
 
-  const startMic = useCallback(() => {
-    if (listeningRef.current) return;
-    stopSpeaking();
-    const recognition = startListening(
-      (transcript) => {
-        listeningRef.current = false;
-        recognitionRef.current = null;
-        setListening(false);
-        sendRef.current(transcript);
-      },
-      () => {
-        listeningRef.current = false;
-        recognitionRef.current = null;
-        setListening(false);
-      },
-    );
-    if (recognition) {
-      recognitionRef.current = recognition;
-      listeningRef.current = true;
-      setListening(true);
-    }
-  }, []);
-  startMicRef.current = startMic;
-
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, spoken = false) => {
       const message = text.trim();
-      if (!message) return;
+      if (!message || sendingRef.current) return;
+      voice.hold();
       setError('');
       setSending(true);
+      sendingRef.current = true;
       pushTurn({ role: 'user', text: message });
       setInput('');
       try {
@@ -96,34 +78,25 @@ export function VoiceChat({ title, openingContext, placeholder }: VoiceChatProps
         const result = await tutorApi.send(active, first ? `${openingContext}\n${message}` : message);
         const reply = result.reply;
         pushTurn({ role: 'assistant', text: reply.en || reply.ar, reply });
-        if (autoSpeak) {
-          const spoken = [reply.en, reply.correctionEn].filter(Boolean).join('. ');
-          speak(spoken, 'en-US', undefined, () => {
-            // Hands-free turn taking: reopen the mic once the tutor stops talking.
-            if (!listeningRef.current) startMicRef.current();
-          });
+        setSending(false);
+        sendingRef.current = false;
+        if (spoken && autoSpeakRef.current) {
+          voice.speakAnswer(reply.en || reply.ar, reply.correctionEn);
+          return;
         }
+        voice.resume();
       } catch (caught) {
         setError(apiErrorMessage(caught));
-      } finally {
         setSending(false);
+        sendingRef.current = false;
+        voice.resume();
       }
     },
-    [autoSpeak, openingContext, sessionId],
+    [openingContext, sessionId, voice],
   );
-  sendRef.current = (text: string) => {
-    void send(text);
-  };
 
-  const toggleMic = () => {
-    if (listeningRef.current) {
-      recognitionRef.current?.stop();
-      recognitionRef.current = null;
-      listeningRef.current = false;
-      setListening(false);
-      return;
-    }
-    startMic();
+  sendRef.current = (text, spoken) => {
+    void send(text, spoken);
   };
 
   return (
@@ -186,11 +159,14 @@ export function VoiceChat({ title, openingContext, placeholder }: VoiceChatProps
               </div>
             ),
           )}
+          <VoiceInterimBubble voice={voice} />
           {sending ? <p className="text-xs font-semibold text-slate-400">{t('tutor.thinking')}</p> : null}
         </div>
       )}
 
       {error ? <p className="text-xs font-semibold text-red-600">{error}</p> : null}
+
+      <VoiceStatus voice={voice} />
 
       <form
         onSubmit={(event) => {
@@ -199,20 +175,12 @@ export function VoiceChat({ title, openingContext, placeholder }: VoiceChatProps
         }}
         className="flex items-center gap-2"
       >
-        <Button
-          type="button"
-          variant={listening ? 'danger' : 'secondary'}
-          onClick={toggleMic}
-          aria-label={t('voice.talk')}
-        >
-          {listening ? <MicOff size={16} /> : <Mic size={16} />}
-          {listening ? t('common.listening') : t('voice.talk')}
-        </Button>
+        <VoiceButtons voice={voice} />
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder={placeholder ?? t('voice.placeholder')}
-          className="field flex-1"
+          className="field min-w-0 flex-1"
           dir="auto"
         />
         <Button type="submit" loading={sending} disabled={input.trim().length === 0}>

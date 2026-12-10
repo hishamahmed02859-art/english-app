@@ -218,7 +218,7 @@ export function AILabPage() {
         <VoiceStatus voice={voice} />
 
         <p className="border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-500">
-          {voice.active ? t('voice.hint') : t('tutor.aiNotice')}
+          {voice.active ? t('voice.modeHint') : t('tutor.aiNotice')}
         </p>
 
         <form onSubmit={send} className="flex items-center gap-2 pt-2">
