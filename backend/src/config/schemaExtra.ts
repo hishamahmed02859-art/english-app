@@ -20,6 +20,12 @@ export const extraSchemaStatements: string[] = [
     created_at TIMESTAMP DEFAULT NOW()
 )`,
   `ALTER TABLE roleplay_sessions ADD COLUMN IF NOT EXISTS mode VARCHAR(20) NOT NULL DEFAULT 'work'`,
+  // Role descriptions are prose written by the model, so they need room to breathe.
+  `ALTER TABLE roleplay_sessions ALTER COLUMN ai_role_ar TYPE TEXT`,
+  `ALTER TABLE roleplay_sessions ALTER COLUMN ai_role_en TYPE TEXT`,
+  `ALTER TABLE roleplay_sessions ALTER COLUMN user_role_ar TYPE TEXT`,
+  `ALTER TABLE roleplay_sessions ALTER COLUMN user_role_en TYPE TEXT`,
+  `ALTER TABLE roleplay_sessions ALTER COLUMN field TYPE TEXT`,
   `ALTER TABLE roleplay_sessions ADD COLUMN IF NOT EXISTS feedback JSONB`,
   `CREATE INDEX IF NOT EXISTS idx_roleplay_user ON roleplay_sessions(user_id, session_id)`,
   `CREATE TABLE IF NOT EXISTS practice_results (

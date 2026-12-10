@@ -51,13 +51,13 @@ interface MessageRow {
 }
 
 const scenarioSchema = z.object({
-  scenario_ar: z.string().min(5),
-  scenario_en: z.string().min(5),
-  ai_role_ar: z.string().min(2),
-  ai_role_en: z.string().min(2),
-  user_role_ar: z.string().min(2),
-  user_role_en: z.string().min(2),
-  opening_en: z.string().min(5),
+  scenario_ar: z.string().min(5).max(1200),
+  scenario_en: z.string().min(5).max(1200),
+  ai_role_ar: z.string().min(2).max(400),
+  ai_role_en: z.string().min(2).max(400),
+  user_role_ar: z.string().min(2).max(400),
+  user_role_en: z.string().min(2).max(400),
+  opening_en: z.string().min(5).max(1200),
 });
 
 const turnSchema = z.object({
