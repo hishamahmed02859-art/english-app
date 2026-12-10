@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { aiConfigured, chatJSON } from '../services/aiService';
+import { AI_BUSY_MESSAGE, aiConfigured, chatJSON } from '../services/aiService';
 import { JSON_ONLY_REMINDER, systemMessage, userMessage } from '../services/prompts';
 import type { CefrLevel } from '../types/models';
 import type { ExamKind } from './config';
@@ -110,10 +110,22 @@ export async function gradeExam(
               skipped: Boolean(byId.get(item.id)?.skipped),
             })),
           };
-          const result = await chatJSON<unknown>(
-            [systemMessage(examJudgeAgent(level)), userMessage(JSON.stringify(payload))],
-            { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1800 },
-          );
+          // Grading runs once, at the end of an exam, so it may wait for the
+          // shared free-tier minute budget instead of leaving answers ungraded.
+          let result: unknown = null;
+          for (let attempt = 0; attempt < 3 && result === null; attempt += 1) {
+            try {
+              result = await chatJSON<unknown>(
+                [systemMessage(examJudgeAgent(level)), userMessage(JSON.stringify(payload))],
+                { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1800 },
+              );
+            } catch (error) {
+              const reason = error instanceof Error ? error.message : String(error);
+              if (!reason.includes(AI_BUSY_MESSAGE.split('\n')[0]) || attempt === 2) throw error;
+              console.warn('[exam] judge waiting for the shared AI minute budget');
+              await new Promise((resolve) => setTimeout(resolve, 20_000));
+            }
+          }
           const parsed = judgeSchema.parse(result);
           for (const entry of parsed.items) {
             judged.set(entry.id, { correct: entry.correct, why: entry.why, modelAnswer: entry.modelAnswer });
