@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { ArrowLeft, CheckCircle2, Circle, Flame, Lock, Star, Target, BookOpen, MessagesSquare } from 'lucide-react';
 import { Button } from '../components/Button';
+import { AccountCard } from '../components/AccountCard';
 import { Card } from '../components/Card';
 import { VerifyEmailCard } from '../components/VerifyEmailCard';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -100,6 +101,7 @@ export function ProfilePage() {
       {error ? <ErrorBanner message={error} onRetry={load} /> : null}
 
       <VerifyEmailCard />
+      <AccountCard />
 
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">

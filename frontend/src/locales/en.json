@@ -455,5 +455,23 @@
     "heard": "What we heard",
     "micDenied": "The browser is blocking the microphone. Allow this site to use it, then try again.",
     "micError": "Recording stopped because of a microphone problem ({{code}}). Try again."
+  },
+  "account": {
+    "title": "Account",
+    "nameSection": "Name",
+    "name": "The name shown in the app",
+    "nameSaved": "Your name has changed.",
+    "emailSection": "Email address",
+    "emailHint": "Changing your email means confirming it again, and any code sent to the old address stops working.",
+    "emailChanged": "Your email has changed. Confirm it again from the verification card.",
+    "currentPassword": "Current password",
+    "passwordSection": "Password",
+    "changeEmail": "Change email",
+    "changePassword": "Change password",
+    "passwordChanged": "Your password has changed.",
+    "deleteSection": "Delete your account",
+    "deleteBody": "Deleting your account removes it for good: your lesson progress, exam results, vocabulary, daily tasks and your tutor chat history. This cannot be undone.",
+    "deleteWord": "Type DELETE to confirm",
+    "deleteButton": "Delete my account for good"
   }
 }
