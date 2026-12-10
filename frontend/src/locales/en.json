@@ -37,7 +37,9 @@
     "minutes": "minutes",
     "xp": "XP",
     "days": "days",
-    "optional": "optional"
+    "optional": "optional",
+    "speechRate": "Speech speed",
+    "offline": "No internet connection. The app is running from its saved copy."
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -123,7 +125,8 @@
     "practice": "Lesson practice",
     "practiceHint": "The same lesson in four different ways",
     "xpEarned": "+{{xp}} XP",
-    "alreadyCompleted": "This lesson is already completed"
+    "alreadyCompleted": "This lesson is already completed",
+    "more": "More"
   },
   "tutor": {
     "title": "AI Lab",

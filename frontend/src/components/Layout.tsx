@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,6 +16,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { ArabicToggle } from './ArabicToggle';
+import { SpeechRate } from './SpeechRate';
 import { useAuth } from '../contexts/AuthContext';
 import { cn } from '../lib/utils';
 
@@ -32,6 +34,18 @@ export function Layout() {
   const { t, i18n } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [online, setOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    const goOnline = () => setOnline(true);
+    const goOffline = () => setOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
 
   const items = user?.isAdmin
     ? [...navItems, { to: '/admin', key: 'nav.admin', icon: Settings }]
@@ -43,6 +57,11 @@ export function Layout() {
 
   return (
     <div className="min-h-screen bg-surface pb-20 md:pb-0">
+      {online ? null : (
+        <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-bold text-white">
+          {t('common.offline')}
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2">
@@ -80,6 +99,7 @@ export function Layout() {
             <span className="hidden items-center gap-1 rounded-lg bg-orange-50 px-2 py-1 text-xs font-bold text-orange-700 sm:flex">
               <Flame size={14} /> {user?.streakDays ?? 0}
             </span>
+            <SpeechRate />
             <ArabicToggle compact />
             <button
               type="button"

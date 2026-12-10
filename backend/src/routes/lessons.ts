@@ -74,6 +74,8 @@ lessonsRouter.get(
         titleEn: lesson.title_en,
         contentAr: lesson.content_ar,
         contentEn: lesson.content_en,
+        contentExtraAr: lesson.content_extra_ar ?? '',
+        contentExtraEn: lesson.content_extra_en ?? '',
         order: lesson.order,
         status: view.status,
         score: view.score,

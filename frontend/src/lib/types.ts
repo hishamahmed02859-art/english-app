@@ -53,6 +53,8 @@ export interface LessonDetail {
     titleEn: string;
     contentAr: string;
     contentEn: string;
+    contentExtraAr?: string;
+    contentExtraEn?: string;
     order: number;
     status: string;
     score: number;

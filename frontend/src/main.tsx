@@ -18,3 +18,12 @@ ReactDOM.createRoot(rootElement).render(
     </BrowserRouter>
   </React.StrictMode>,
 );
+
+// Installable app: keep the shell cached so the home-screen icon opens offline.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // An unavailable service worker must never break the app.
+    });
+  });
+}

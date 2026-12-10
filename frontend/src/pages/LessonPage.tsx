@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ReactPlayer from 'react-player';
-import { ArrowRight, CheckCircle2, ExternalLink, Gamepad2, PlusCircle, Volume2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, Gamepad2, PlusCircle } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -14,7 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 import { apiErrorMessage } from '../lib/api';
 import { lessonsApi, tasksApi, vocabularyApi } from '../lib/endpoints';
-import { speak } from '../lib/speech';
+import { SpeakButton, SpeakableLines } from '../components/SpeakButton';
 import type { LessonDetail } from '../lib/types';
 
 export function LessonPage() {
@@ -127,6 +127,7 @@ export function LessonPage() {
 
   const { lesson, video, task } = detail;
   const isRtl = i18n.language === 'ar';
+  const hasExtra = Boolean(lesson.contentExtraEn?.trim() || lesson.contentExtraAr?.trim());
   const title = lesson.titleEn;
   const titleAr = lesson.titleAr;
 
@@ -194,19 +195,14 @@ export function LessonPage() {
           <h2 className="text-lg font-bold">{t('lesson.content')}</h2>
           <div className="flex items-center gap-1">
             <ArabicToggle />
-            <button
-              type="button"
-              onClick={() => speak(lesson.contentEn)}
-              className="rounded-md px-2 py-1 text-slate-500"
-              aria-label={t('common.speak')}
-            >
-              <Volume2 size={14} />
-            </button>
+            <SpeakButton text={lesson.contentEn} />
           </div>
         </div>
-        <div className="whitespace-pre-line text-[15px] leading-8 text-slate-700" dir="ltr">
-          {lesson.contentEn}
-        </div>
+        <SpeakableLines
+          text={lesson.contentEn}
+          className="text-[15px] leading-8 text-slate-700"
+          dir="ltr"
+        />
         {arabicVisible && lesson.contentAr ? (
           <div
             className="mt-4 whitespace-pre-line border-t border-slate-200 pt-3 text-[15px] leading-8 text-slate-600"
@@ -215,14 +211,41 @@ export function LessonPage() {
             {lesson.contentAr}
           </div>
         ) : null}
+        {hasExtra ? (
+          <details className="mt-4 rounded-xl bg-slate-50 px-3 py-2">
+            <summary className="cursor-pointer text-sm font-bold text-brand-700">
+              {t('lesson.more')}
+            </summary>
+            <div className="mt-2 space-y-3">
+              {lesson.contentExtraEn ? (
+                <SpeakableLines
+                  text={lesson.contentExtraEn}
+                  className="text-sm leading-7 text-slate-700"
+                  dir="ltr"
+                />
+              ) : null}
+              {arabicVisible && lesson.contentExtraAr ? (
+                <div
+                  className="whitespace-pre-line text-sm leading-7 text-slate-600"
+                  dir="rtl"
+                >
+                  {lesson.contentExtraAr}
+                </div>
+              ) : null}
+            </div>
+          </details>
+        ) : null}
       </Card>
 
       {task ? (
         <Card>
           <h2 className="text-lg font-bold">{t('lesson.task')}</h2>
-          <p className="mt-1 text-sm font-semibold text-slate-700" dir="ltr">
-            {task.promptEn}
-          </p>
+          <div className="mt-1 flex items-start gap-1.5">
+            <p className="flex-1 text-sm font-semibold text-slate-700" dir="ltr">
+              {task.promptEn}
+            </p>
+            <SpeakButton text={task.promptEn} />
+          </div>
           {arabicVisible && task.promptAr ? (
             <p className="mt-1 text-sm text-slate-600" dir="rtl">
               {task.promptAr}

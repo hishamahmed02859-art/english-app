@@ -19,6 +19,8 @@ const answerSchema = z.object({
   content_en: z.string().min(20),
   task_prompt_ar: z.string().min(3),
   task_prompt_en: z.string().min(3),
+  content_extra_ar: z.string().default(''),
+  content_extra_en: z.string().default(''),
   task_type: z.enum(['writing', 'speaking', 'quiz']).default('writing'),
   ai_grading_criteria: z.string().min(3),
 });
@@ -129,23 +131,27 @@ async function runGeneration(level: string, count: number, gapMs: number): Promi
             userMessage(
               attempt === 1
                 ? 'اكتب الدرس الآن بالشكل المطلوب.'
-                : 'الدرس اللي فات كان قصير أوي. اكتبه تاني بشكل أطول وأوضح، بكل الأقسام والحد الأدنى من السطور، ومن غير أي رموز ماركداون.',
+                : 'الدرس اللي فات مش بالشكل المطلوب. اكتبه تاني قصير ومباشر: الشرح وأمثلة ومفردات بس، من ٦ إلى ٩ سطور، من غير أي رموز ماركداون.',
             ),
           ],
           { temperature: attempt === 1 ? 0.6 : 0.7, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 3600 },
         );
         const candidate = answerSchema.parse(payload);
         parsed = candidate;
-        const longEnough = candidate.content_ar.length >= 700 && candidate.content_en.length >= 700;
-        if (longEnough || attempt === 2) break;
+        const shortEnough =
+          candidate.content_ar.length >= 220 &&
+          candidate.content_ar.length <= 1100 &&
+          candidate.content_en.length >= 220 &&
+          candidate.content_en.length <= 1100;
+        if (shortEnough || attempt === 2) break;
       }
       if (!parsed) throw new Error('The lesson came back empty');
 
       const inserted = await query<{ id: number }>(
         `INSERT INTO lessons
-           (level_id, title_ar, title_en, content_ar, content_en, video_id,
-            video_start_sec, video_end_sec, "order", is_locked, source)
-         VALUES ($1,$2,$3,$4,$5,'nSrjNHK6slw',0,0,$6,$7,'long-track')
+           (level_id, title_ar, title_en, content_ar, content_en, content_extra_ar,
+            content_extra_en, video_id, video_start_sec, video_end_sec, "order", is_locked, source)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,'nSrjNHK6slw',0,0,$8,$9,'long-track')
          RETURNING id`,
         [
           levelId,
@@ -153,6 +159,8 @@ async function runGeneration(level: string, count: number, gapMs: number): Promi
           lesson.titleEn,
           parsed.content_ar,
           parsed.content_en,
+          parsed.content_extra_ar,
+          parsed.content_extra_en,
           nextOrder,
           nextOrder > 1,
         ],

@@ -47,6 +47,8 @@ export interface LessonRow {
   title_en: string;
   content_ar: string;
   content_en: string;
+  content_extra_ar?: string;
+  content_extra_en?: string;
   video_id: string;
   video_start_sec: number;
   video_end_sec: number;

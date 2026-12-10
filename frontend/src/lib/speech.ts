@@ -11,17 +11,45 @@ interface SpeechRecognitionLike {
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
-export function speak(text: string, lang = 'en-US'): void {
-  if (!('speechSynthesis' in window)) return;
+/** Speeds the learner can pick from, slowest first. */
+export const SPEECH_RATES = [0.5, 0.65, 0.8, 1] as const;
+
+const RATE_KEY = 'speech-rate';
+const DEFAULT_RATE = 0.65;
+
+export function getSpeechRate(): number {
+  const stored = Number(localStorage.getItem(RATE_KEY));
+  return SPEECH_RATES.includes(stored as (typeof SPEECH_RATES)[number]) ? stored : DEFAULT_RATE;
+}
+
+export function setSpeechRate(rate: number): void {
+  localStorage.setItem(RATE_KEY, String(rate));
+  window.dispatchEvent(new CustomEvent('speech-rate-changed', { detail: rate }));
+}
+
+export function speak(text: string, lang = 'en-US', rate = getSpeechRate()): void {
+  if (!('speechSynthesis' in window) || !text.trim()) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
-  utterance.rate = 0.9;
+  utterance.rate = rate;
   window.speechSynthesis.speak(utterance);
 }
 
 export function stopSpeaking(): void {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+/**
+ * Pulls the English part out of a lesson line so a vocabulary row like
+ * "apple — تفاحة" reads only the English word.
+ */
+export function englishPart(line: string): string {
+  const trimmed = line.trim();
+  const separator = trimmed.indexOf('—');
+  const head = separator > 0 ? trimmed.slice(0, separator) : trimmed;
+  const english = head.replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+  return /[A-Za-z]/.test(english) ? english : '';
 }
 
 export function startListening(

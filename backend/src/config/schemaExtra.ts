@@ -38,6 +38,8 @@ export const extraSchemaStatements: string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_vocabulary_user_word ON vocabulary (user_id, lower(word))`,
   // Where a lesson came from: the shipped curriculum, or the owner adding one by hand.
   `ALTER TABLE lessons ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'seed'`,
+  `ALTER TABLE lessons ADD COLUMN IF NOT EXISTS content_extra_ar TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE lessons ADD COLUMN IF NOT EXISTS content_extra_en TEXT NOT NULL DEFAULT ''`,
   `CREATE INDEX IF NOT EXISTS idx_lessons_source ON lessons(source)`,
   // Videos the owner adds himself, so a level can grow a long track around them.
   `CREATE TABLE IF NOT EXISTS videos (
