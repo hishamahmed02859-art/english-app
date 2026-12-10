@@ -76,8 +76,7 @@
     "resetDone": "Your password has changed. You can sign in with it now.",
     "backToLogin": "Back to sign in",
     "resetCodeSent": "We sent a code to your email.",
-    "resetDeliveryUnavailable": "Email delivery is not set up on the server yet, so no code can be sent. The rest of the flow is ready and waiting for a sender key.",
-    "pilotNotice": "The app is completely free, and so is the server, so the first open after a quiet spell can take a few seconds. The page wakes it on its own."
+    "resetDeliveryUnavailable": "Email delivery is not set up on the server yet, so no code can be sent. The rest of the flow is ready and waiting for a sender key."
   },
   "dashboard": {
     "welcome": "Welcome {{name}}",
@@ -346,7 +345,7 @@
   "app": {
     "name": "English from Zero",
     "tagline": "A balanced A0 to C1 curriculum",
-    "pilotNotice": "This is a free pilot. The free server sleeps when nobody is using it, so the first open can take up to a minute. If you wait a moment, the page loads by itself."
+    "pilotNotice": "The app is completely free, and so is the server, so the first open after a quiet spell can take a few seconds. The page wakes it on its own."
   },
   "admin": {
     "title": "Content admin",
