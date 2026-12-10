@@ -112,7 +112,7 @@ export async function gradeExam(
           };
           const result = await chatJSON<unknown>(
             [systemMessage(examJudgeAgent(level)), userMessage(JSON.stringify(payload))],
-            { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1100 },
+            { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1800 },
           );
           const parsed = judgeSchema.parse(result);
           for (const entry of parsed.items) {
