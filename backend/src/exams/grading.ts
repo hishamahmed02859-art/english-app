@@ -91,31 +91,37 @@ export async function gradeExam(
     const judged = new Map<string, { correct: boolean; why: string; modelAnswer: string }>();
 
     if (aiConfigured) {
-      try {
-        const payload = {
-          items: openItems.map((item) => ({
-            id: item.id,
-            kind: item.kind,
-            level: item.level,
-            prompt: item.kind === 'spoken' ? item.prompt : undefined,
-            audioText: item.kind === 'listen_write' ? (item as ListenWriteItem).audioText : undefined,
-            expected: item.kind === 'listen_write' ? (item as ListenWriteItem).answerText : undefined,
-            keyPoints: item.kind === 'spoken' ? item.keyPoints : undefined,
-            answer: answerText(byId.get(item.id) ?? { itemId: item.id, answer: null, skipped: false }),
-            skipped: Boolean(byId.get(item.id)?.skipped),
-          })),
-        };
-        const result = await chatJSON<unknown>(
-          [systemMessage(examJudgeAgent(level)), userMessage(JSON.stringify(payload))],
-          { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 2600 },
-        );
-        const parsed = judgeSchema.parse(result);
-        for (const entry of parsed.items) {
-          judged.set(entry.id, { correct: entry.correct, why: entry.why, modelAnswer: entry.modelAnswer });
+      // Small batches: one big judge request runs past the answer cap and comes
+      // back as broken JSON, which would leave every open answer ungraded.
+      const BATCH = 5;
+      for (let start = 0; start < openItems.length; start += BATCH) {
+        const batch = openItems.slice(start, start + BATCH);
+        try {
+          const payload = {
+            items: batch.map((item) => ({
+              id: item.id,
+              kind: item.kind,
+              level: item.level,
+              prompt: item.kind === 'spoken' ? item.prompt : undefined,
+              audioText: item.kind === 'listen_write' ? (item as ListenWriteItem).audioText : undefined,
+              expected: item.kind === 'listen_write' ? (item as ListenWriteItem).answerText : undefined,
+              keyPoints: item.kind === 'spoken' ? item.keyPoints : undefined,
+              answer: answerText(byId.get(item.id) ?? { itemId: item.id, answer: null, skipped: false }),
+              skipped: Boolean(byId.get(item.id)?.skipped),
+            })),
+          };
+          const result = await chatJSON<unknown>(
+            [systemMessage(examJudgeAgent(level)), userMessage(JSON.stringify(payload))],
+            { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1100 },
+          );
+          const parsed = judgeSchema.parse(result);
+          for (const entry of parsed.items) {
+            judged.set(entry.id, { correct: entry.correct, why: entry.why, modelAnswer: entry.modelAnswer });
+          }
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          console.warn(`[exam] judge batch failed (${reason}); falling back to local comparison for it`);
         }
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        console.warn(`[exam] judge failed (${reason}); falling back to local comparison`);
       }
     }
 

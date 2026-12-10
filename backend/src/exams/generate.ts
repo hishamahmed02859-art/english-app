@@ -1,11 +1,10 @@
 import { z } from 'zod';
 import { chatJSON } from '../services/aiService';
 import { JSON_ONLY_REMINDER, systemMessage, userMessage } from '../services/prompts';
-import type { CefrLevel } from '../types/models';
 import { fallbackFor } from './bank';
 import type { ExamBlueprint, ExamItemKind } from './config';
-import { examItemsAgent } from './prompts';
-import type { ExamItem, ListenWriteItem, McqItem, SpokenItem } from './types';
+import { examKindAgent } from './prompts';
+import type { ExamItem } from './types';
 
 const AI_TTL_MS = 30 * 60 * 1000;
 const FALLBACK_TTL_MS = 5 * 60 * 1000;
@@ -21,7 +20,7 @@ const cache = new Map<string, CachedSet>();
 const mcqSchema = z.object({
   id: z.string().min(1),
   kind: z.literal('mcq'),
-  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']),
+  level: z.enum(['A0', 'A1', 'A2', 'B1', 'B2', 'C1']),
   prompt: z.string().min(5),
   options: z.array(z.string().min(1)).length(4),
   correctIndex: z.number().int().min(0).max(3),
@@ -31,7 +30,7 @@ const mcqSchema = z.object({
 const spokenSchema = z.object({
   id: z.string().min(1),
   kind: z.literal('spoken'),
-  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']),
+  level: z.enum(['A0', 'A1', 'A2', 'B1', 'B2', 'C1']),
   prompt: z.string().min(5),
   hintAr: z.string().min(2),
   keyPoints: z.array(z.string().min(1)).min(1).max(6),
@@ -40,15 +39,25 @@ const spokenSchema = z.object({
 const listenSchema = z.object({
   id: z.string().min(1),
   kind: z.literal('listen_write'),
-  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']),
+  level: z.enum(['A0', 'A1', 'A2', 'B1', 'B2', 'C1']),
   audioText: z.string().min(5),
   answerText: z.string().min(5),
   hintAr: z.string().min(2),
 });
 
-const payloadSchema = z.object({
-  items: z.array(z.discriminatedUnion('kind', [mcqSchema, spokenSchema, listenSchema])).min(1),
-});
+const itemSchema = z.discriminatedUnion('kind', [mcqSchema, spokenSchema, listenSchema]);
+const payloadSchema = z.object({ items: z.array(itemSchema).min(1) });
+
+/**
+ * One small request per kind. A single request for the whole exam used to run
+ * past the answer cap and come back as broken JSON, which read as "the exam is
+ * broken" when the offline bank quietly took over.
+ */
+const MAX_TOKENS_BY_KIND: Record<ExamItemKind, number> = {
+  mcq: 1300,
+  spoken: 900,
+  listen_write: 800,
+};
 
 function blueprintKey(blueprint: ExamBlueprint): string {
   const levels = blueprint.levels.map((entry) => entry.level).join('-');
@@ -63,7 +72,7 @@ function isFresh(set: CachedSet | undefined): set is CachedSet {
 }
 
 /** Takes `count` items for a kind, spreading them evenly over the blueprint's levels. */
-function takeForKind(items: ExamItem[], kind: ExamItemKind, count: number, levels: CefrLevel[]): ExamItem[] {
+function takeForKind(items: ExamItem[], kind: ExamItemKind, count: number, levels: string[]): ExamItem[] {
   const perLevel = Math.max(1, Math.ceil(count / Math.max(1, levels.length)));
   const picked: ExamItem[] = [];
   const used = new Set<string>();
@@ -74,7 +83,6 @@ function takeForKind(items: ExamItem[], kind: ExamItemKind, count: number, level
       used.add(item.id);
     }
   }
-  // Top up from any level if the spread did not reach the count.
   for (const item of items) {
     if (picked.length >= count) break;
     if (item.kind === kind && !used.has(item.id)) {
@@ -85,55 +93,46 @@ function takeForKind(items: ExamItem[], kind: ExamItemKind, count: number, level
   return picked.slice(0, count);
 }
 
-function buildFromFallback(blueprint: ExamBlueprint): ExamItem[] {
-  const levels = blueprint.levels.map((entry) => entry.level);
-  const pool: ExamItem[] = [];
-  for (const level of levels) {
-    const bank = fallbackFor(level);
-    pool.push(...bank.mcq, ...bank.spoken, ...bank.listen_write);
-  }
-  return [
-    ...takeForKind(pool, 'mcq', blueprint.counts.mcq, levels),
-    ...takeForKind(pool, 'spoken', blueprint.counts.spoken, levels),
-    ...takeForKind(pool, 'listen_write', blueprint.counts.listen_write, levels),
-  ];
+function fallbackPool(levels: string[], kind: ExamItemKind): ExamItem[] {
+  return levels.flatMap((level) => {
+    const bank = fallbackFor(level as Parameters<typeof fallbackFor>[0]);
+    if (kind === 'mcq') return bank.mcq as ExamItem[];
+    if (kind === 'spoken') return bank.spoken as ExamItem[];
+    return bank.listen_write as ExamItem[];
+  });
 }
 
-function completeWithFallback(items: ExamItem[], blueprint: ExamBlueprint): ExamItem[] {
+function buildFromFallback(blueprint: ExamBlueprint): ExamItem[] {
   const levels = blueprint.levels.map((entry) => entry.level);
-  const result: ExamItem[] = [];
-  const used = new Set<string>();
+  return (['mcq', 'spoken', 'listen_write'] as ExamItemKind[]).flatMap((kind) =>
+    takeForKind(fallbackPool(levels, kind), kind, blueprint.counts[kind], levels),
+  );
+}
 
-  for (const kind of ['mcq', 'spoken', 'listen_write'] as ExamItemKind[]) {
-    const wanted = blueprint.counts[kind];
-    const chosen = takeForKind(items, kind, wanted, levels);
-    for (const item of chosen) {
-      result.push(item);
-      used.add(item.id);
-    }
-    if (chosen.length >= wanted) continue;
-
-    const pool: ExamItem[] = levels.flatMap((level) => {
-      const bank = fallbackFor(level);
-      if (kind === 'mcq') return bank.mcq as ExamItem[];
-      if (kind === 'spoken') return bank.spoken as ExamItem[];
-      return bank.listen_write as ExamItem[];
-    });
-    for (const item of pool) {
-      if (result.filter((entry) => entry.kind === kind).length >= wanted) break;
-      if (used.has(item.id)) continue;
-      result.push(item);
-      used.add(item.id);
-    }
+function topUp(chosen: ExamItem[], kind: ExamItemKind, wanted: number, levels: string[]): ExamItem[] {
+  const used = new Set(chosen.map((item) => item.id));
+  const filled = [...chosen];
+  for (const item of fallbackPool(levels, kind)) {
+    if (filled.length >= wanted) break;
+    if (used.has(item.id)) continue;
+    filled.push(item);
+    used.add(item.id);
   }
+  return filled.slice(0, wanted);
+}
 
-  return result;
+async function generateKind(blueprint: ExamBlueprint, kind: ExamItemKind): Promise<ExamItem[]> {
+  const payload = await chatJSON<unknown>(
+    [systemMessage(examKindAgent(blueprint, kind)), userMessage('ولّد العناصر الآن.')],
+    { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, maxTokens: MAX_TOKENS_BY_KIND[kind] },
+  );
+  const parsed = payloadSchema.parse(payload);
+  return parsed.items.filter((item) => item.kind === kind) as ExamItem[];
 }
 
 /**
- * Builds the items for one exam. AI first, offline bank as the safety net, and
- * a short cache so a retake can reuse a freshly generated set without paying
- * for it twice in the same minute.
+ * Builds the items for one exam: one AI request per kind, the offline bank as
+ * the safety net per kind, and a short cache so a retake does not pay twice.
  */
 export async function buildExamItems(
   blueprint: ExamBlueprint,
@@ -145,25 +144,27 @@ export async function buildExamItems(
     return { items: cached.items, source: cached.source };
   }
 
-  try {
-    const payload = await chatJSON<unknown>(
-      [systemMessage(examItemsAgent(blueprint)), userMessage('ولّد العناصر الآن.')],
-      { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 2600 },
-    );
-    const parsed = payloadSchema.parse(payload);
-    const items = completeWithFallback(parsed.items as ExamItem[], blueprint);
-    if (items.length > 0) {
-      cache.set(key, { items, source: 'ai', createdAt: Date.now() });
-      return { items, source: 'ai' };
+  const levels = blueprint.levels.map((entry) => entry.level);
+  const items: ExamItem[] = [];
+  let anyFromAi = false;
+
+  for (const kind of ['mcq', 'spoken', 'listen_write'] as ExamItemKind[]) {
+    const wanted = blueprint.counts[kind];
+    if (wanted <= 0) continue;
+    let generated: ExamItem[] = [];
+    try {
+      generated = takeForKind(await generateKind(blueprint, kind), kind, wanted, levels);
+      if (generated.length > 0) anyFromAi = true;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(`[exam] AI ${kind} generation failed (${reason}); using the offline bank for it`);
     }
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.warn(`[exam] AI item generation failed (${reason}); using the offline bank`);
+    items.push(...topUp(generated, kind, wanted, levels));
   }
 
-  const items = buildFromFallback(blueprint);
-  cache.set(key, { items, source: 'fallback', createdAt: Date.now() });
-  return { items, source: 'fallback' };
+  const source: 'ai' | 'fallback' = anyFromAi ? 'ai' : 'fallback';
+  cache.set(key, { items, source, createdAt: Date.now() });
+  return { items, source };
 }
 
 export function cachedExamItems(blueprint: ExamBlueprint): ExamItem[] | null {
