@@ -1,4 +1,4 @@
-const LATIN_RUN = /([A-Za-z][A-Za-z0-9'’".,!?;:()\-/+&% ]*)/g;
+const LATIN_RUN = /([A-Za-z][A-Za-z0-9'’".,!?;:()\-/+&%]*(?: [A-Za-z0-9'’".,!?;:()\-/+&%]+)*)/g;
 
 /**
  * Arabic prose that quotes English. Left alone, an Arabic paragraph drags the

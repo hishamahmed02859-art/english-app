@@ -10,10 +10,10 @@ export const a1: SeedLevel = {
     {
       titleAr: 'عيلتي: have و has و الملكية',
       titleEn: "My family: have, has and 's",
-      contentAr: `كلمات العيلة: mother أم، father أب، sister أخت، brother أخ، son ابن، daughter بنت، wife زوجة، husband زوج.
+      contentAr: `كلمات العيلة: mother = أم، father = أب، sister = أخت، brother = أخ، son = ابن، daughter = بنت، wife = زوجة، husband = زوج.
 عشان تقول مين في عيلتك استخدم have و has: I have two brothers. She has one sister.
 مع he و she و it بنستخدم has، ومع I و you و we و they بنستخدم have.
-لو عايز تقول إن حاجة بتاعة حد، ضيف 's على الاسم: my father's car عربية بابا، Sara's phone موبايل سارة.
+لو عايز تقول إن حاجة بتاعة حد، ضيف 's على الاسم: my father's car = عربية بابا، Sara's phone = موبايل سارة.
 السؤال: Do you have any brothers? How many sisters do you have?
 الرد: Yes, I do. / No, I don't. I have one brother.
 جرب دلوقتي: قول 3 جمل عن عيلتك.`,
