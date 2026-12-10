@@ -243,7 +243,7 @@ async function main(): Promise<void> {
     // A lesson a learner has already worked on is never deleted.
     const pruned = await query<{ title_en: string }>(
       `DELETE FROM lessons
-        WHERE source IN ('seed', 'generated')
+        WHERE source IN ('seed', 'generated', 'long-track')
           AND level_id = (SELECT id FROM levels WHERE code = $1)
           AND "order" > $2
           AND NOT EXISTS (
