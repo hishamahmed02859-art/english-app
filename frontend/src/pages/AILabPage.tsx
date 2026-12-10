@@ -142,7 +142,9 @@ export function AILabPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{t('tutor.title')}</h1>
-          <p className="text-sm text-slate-500">{t('tutor.subtitle')}</p>
+          <p className="text-sm text-slate-500">
+            {arabicVisible ? t('tutor.subtitle') : t('tutor.subtitleArabic')}
+          </p>
         </div>
         <Button variant="secondary" loading={starting} onClick={startChat}>
           <Plus size={16} /> {t('tutor.newChat')}

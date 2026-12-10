@@ -135,7 +135,8 @@
     "micUnsupported": "Your browser does not support speech recognition. Use Chrome.",
     "speakReply": "Listen",
     "stopSpeaking": "Stop audio",
-    "startHint": "Press New chat to begin"
+    "startHint": "Press New chat to begin",
+    "subtitleArabic": "Talk to Adam by text or voice; replies come in English, with Arabic when it is shown"
   },
   "roleplay": {
     "title": "Field practice",
