@@ -52,6 +52,7 @@ export function PracticePage() {
   const [savedScore, setSavedScore] = useState<{ score: number; total: number; xp: number } | null>(null);
   const [micOn, setMicOn] = useState(false);
   const [explanation, setExplanation] = useState('');
+  const [rightAnswer, setRightAnswer] = useState('');
   const [explaining, setExplaining] = useState(false);
 
   const isRtl = i18n.language === 'ar';
@@ -120,6 +121,7 @@ export function PracticePage() {
     setWasCorrect(correct);
     setChecked(true);
     setExplanation('');
+    setRightAnswer(right);
     if (correct) setScore((current) => current + 1);
     else void explain(given, right);
   };
@@ -362,7 +364,7 @@ export function PracticePage() {
               {wasCorrect ? <Check size={16} /> : <X size={16} />}
               {wasCorrect
                 ? t('practice.correct')
-                : t('practice.wrong', { answer: exercise.sentence ?? exercise.options?.[exercise.correctIndex ?? 0] ?? exercise.word ?? '' })}
+                : t('practice.wrong', { answer: rightAnswer })}
             </div>
           ) : null}
 
