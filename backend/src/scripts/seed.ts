@@ -238,13 +238,23 @@ async function main(): Promise<void> {
   // A level may hold any number of lessons: drop only the shipped lessons that are now
   // beyond the end of the curriculum, and never touch the ones the owner added himself.
   for (const level of CURRICULUM) {
-    await query(
+    // Generated lessons from an older plan are ours too, so they are pruned with the
+    // seeded ones: leaving them behind kept topics that the level no longer teaches.
+    // A lesson a learner has already worked on is never deleted.
+    const pruned = await query<{ title_en: string }>(
       `DELETE FROM lessons
-        WHERE source = 'seed'
+        WHERE source IN ('seed', 'generated')
           AND level_id = (SELECT id FROM levels WHERE code = $1)
-          AND "order" > $2`,
+          AND "order" > $2
+          AND NOT EXISTS (
+            SELECT 1 FROM user_lesson_progress p WHERE p.lesson_id = lessons.id
+          )
+        RETURNING title_en`,
       [level.code, level.lessons.length],
     );
+    if (pruned.rows.length > 0) {
+      console.log(`[seed] ${level.code}: removed ${pruned.rows.length} lessons past the end of the curriculum`);
+    }
   }
 
   // A level that has left the ladder (C2) is removed from the programme completely,
