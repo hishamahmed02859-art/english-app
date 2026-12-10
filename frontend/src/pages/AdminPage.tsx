@@ -12,7 +12,7 @@ import { apiErrorMessage } from '../lib/api';
 import { adminApi } from '../lib/endpoints';
 import type { AdminFeedbackItem, AdminLessonResult, AdminVideo, CefrLevel } from '../lib/types';
 
-const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LEVELS: CefrLevel[] = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'];
 
 export function AdminPage() {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export function AdminPage() {
   const [videoLevel, setVideoLevel] = useState<string>('');
   const [savingVideo, setSavingVideo] = useState(false);
 
-  const [level, setLevel] = useState<CefrLevel>('A1');
+  const [level, setLevel] = useState<CefrLevel>('A0');
   const [titleAr, setTitleAr] = useState('');
   const [titleEn, setTitleEn] = useState('');
   const [videoId, setVideoId] = useState('');

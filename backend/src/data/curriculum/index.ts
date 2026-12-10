@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { a0 } from './a0';
 import { a1 } from './a1';
 import { a2 } from './a2';
 import { b1 } from './b1';
@@ -9,7 +10,7 @@ import { c2 } from './c2';
 import type { CefrLevel } from '../../types/models';
 import type { SeedLesson, SeedLevel } from './types';
 
-const BASE: SeedLevel[] = [a1, a2, b1, b2, c1, c2];
+const BASE: SeedLevel[] = [a0, a1, a2, b1, b2, c1];
 
 interface PlanLesson {
   order: number;

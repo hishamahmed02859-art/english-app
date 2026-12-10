@@ -13,7 +13,7 @@ const ArabicVisibilityContext = createContext<ArabicVisibilityValue>({
   setVisible: () => undefined,
 });
 
-const ARABIC_BY_DEFAULT_LEVELS = ['A1', 'A2'];
+const ARABIC_BY_DEFAULT_LEVELS = ['A0', 'A1', 'A2'];
 
 export function arabicDefaultForLevel(level?: string | null): boolean {
   const code = (level ?? 'A1').toUpperCase();

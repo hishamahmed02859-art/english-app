@@ -3,6 +3,7 @@ import { closePool, query } from '../config/db';
 import { env } from '../config/env';
 import { descriptorFor } from '../data/cefr';
 import { CURRICULUM } from '../data/curriculum';
+import { levelOrder } from '../services/curriculum';
 import { aiConfigured, chatJSON } from '../services/aiService';
 import { JSON_ONLY_REMINDER, LESSON_CONTENT_AGENT, systemMessage, userMessage } from '../services/prompts';
 import { chunkTranscript, fetchTranscript } from '../services/youtube';
@@ -114,7 +115,7 @@ async function main(): Promise<void> {
         level.titleEn,
         `${level.descriptionAr}\n${descriptor.canDoAr}`,
         `${level.descriptionEn}\n${descriptor.canDoEn}`,
-        levelIndex + 1,
+        levelOrder(level.code),
       ],
     );
     const levelId = levels.rows[0].id;
@@ -246,9 +247,23 @@ async function main(): Promise<void> {
     );
   }
 
+  // A level that has left the ladder (C2) is removed from the programme completely,
+  // so it stops showing up in /levels, the placement bank or the dashboard.
+  const ladderCodes = CURRICULUM.map((level) => level.code);
+  const removed = await query<{ code: string }>(
+    'DELETE FROM levels WHERE code <> ALL($1::text[]) RETURNING code',
+    [ladderCodes],
+  );
+  if (removed.rows.length > 0) {
+    console.log(`[seed] removed levels that are no longer on the ladder: ${removed.rows.map((r) => r.code).join(', ')}`);
+  }
+
+  // A0 is the ladder's first level and its lessons may not be built yet, so it is
+  // allowed to exist empty; every other level must be seeded.
   const emptyLevels = await query<{ code: string }>(
     `SELECT l.code FROM levels l
-      WHERE NOT EXISTS (SELECT 1 FROM lessons ls WHERE ls.level_id = l.id)`,
+      WHERE l.code <> 'A0'
+        AND NOT EXISTS (SELECT 1 FROM lessons ls WHERE ls.level_id = l.id)`,
   );
   if (emptyLevels.rows.length > 0) {
     throw new Error(`Seed left these levels without lessons: ${emptyLevels.rows.map((r) => r.code).join(', ')}`);
