@@ -4,7 +4,7 @@ interface SpeechRecognitionLike {
   maxAlternatives: number;
   onresult: ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   start: () => void;
   stop: () => void;
 }
@@ -184,6 +184,7 @@ export function englishPart(line: string): string {
 export function startListening(
   onResult: (text: string) => void,
   onEnd: () => void,
+  onError?: (code: string) => void,
 ): SpeechRecognitionLike | null {
   const globalWindow = window as unknown as {
     SpeechRecognition?: SpeechRecognitionConstructor;
@@ -200,7 +201,12 @@ export function startListening(
   recognition.maxAlternatives = 1;
   recognition.onresult = (event) => onResult(event.results[0][0].transcript);
   recognition.onend = onEnd;
-  recognition.onerror = onEnd;
+  // A recogniser error used to end the recording silently, which read as "nothing
+  // happened". It now reaches the caller so the screen can say what went wrong.
+  recognition.onerror = (event) => {
+    onError?.(event?.error ?? 'unknown');
+    onEnd();
+  };
   recognition.start();
   return recognition;
 }

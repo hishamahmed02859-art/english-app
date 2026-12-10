@@ -306,7 +306,7 @@
     "title": "Content admin",
     "subtitle": "Add videos and build lessons around them. This page is yours only.",
     "notAllowed": "This page is for the app owner only.",
-    "notAllowedHint": "Add your email to ADMIN_EMAILS on the server if you should have access.",
+    "notAllowedHint": "If you should have access, ask the app owner.",
     "videos": "Videos",
     "addVideo": "Add a video",
     "videoUrl": "YouTube link",
@@ -431,6 +431,8 @@
     "notUnderstood": "We could not make out anything in that recording, so this attempt is not scored. Try again somewhere quieter.",
     "summary": "{{correct}} of {{total}} words right.",
     "missed": "Words to practise: {{words}}",
-    "heard": "What we heard"
+    "heard": "What we heard",
+    "micDenied": "The browser is blocking the microphone. Allow this site to use it, then try again.",
+    "micError": "Recording stopped because of a microphone problem ({{code}}). Try again."
   }
 }

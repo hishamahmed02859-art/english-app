@@ -49,13 +49,16 @@ export function ShadowingCard({ sentence }: ShadowingCardProps) {
   const [results, setResults] = useState<WordResult[] | null>(null);
   const [notUnderstood, setNotUnderstood] = useState(false);
   const [stop, setStop] = useState<(() => void) | null>(null);
+  const [micError, setMicError] = useState('');
 
   const start = () => {
     setHeard('');
     setResults(null);
     setNotUnderstood(false);
+    setMicError('');
     setListening(true);
     let captured = '';
+    let errorCode = '';
     const recognition = startListening(
       (text) => {
         captured = text;
@@ -64,6 +67,11 @@ export function ShadowingCard({ sentence }: ShadowingCardProps) {
         setListening(false);
         setStop(null);
         setHeard(captured);
+        if (errorCode) {
+          setNotUnderstood(false);
+          setResults(null);
+          return;
+        }
         const compared = compareWords(sentence, captured);
         if (!compared) {
           setNotUnderstood(true);
@@ -72,6 +80,10 @@ export function ShadowingCard({ sentence }: ShadowingCardProps) {
           setNotUnderstood(false);
           setResults(compared);
         }
+      },
+      (code) => {
+        errorCode = code;
+        setMicError(code === 'not-allowed' || code === 'service-not-allowed' ? 'denied' : code);
       },
     );
     if (recognition) {
@@ -117,6 +129,12 @@ export function ShadowingCard({ sentence }: ShadowingCardProps) {
       </div>
 
       {listening ? <p className="text-xs font-semibold text-brand-700">{t('common.listening')}</p> : null}
+
+      {micError ? (
+        <p className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+          {micError === 'denied' ? t('shadow.micDenied') : t('shadow.micError', { code: micError })}
+        </p>
+      ) : null}
 
       {notUnderstood ? (
         <p className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">{t('shadow.notUnderstood')}</p>
