@@ -426,19 +426,19 @@ let zaiInFlight = false;
 let zaiBusyUntil = 0;
 let zaiSpentDay: string | null = null;
 
-function providerOrder(authoring = false): Array<'groq' | 'gemini' | 'zai'> {
+function providerOrder(authoring = false): Array<'groq' | 'cloudflare' | 'gemini' | 'zai'> {
   const raw = (process.env.AI_PROVIDER_ORDER ?? env.AI_PROVIDER_ORDER ?? 'groq,zai')
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
-  const order = raw.filter((entry): entry is 'groq' | 'gemini' | 'zai' =>
-    entry === 'groq' || entry === 'gemini' || entry === 'zai',
+  const order = raw.filter((entry): entry is 'groq' | 'cloudflare' | 'gemini' | 'zai' =>
+    entry === 'groq' || entry === 'cloudflare' || entry === 'gemini' || entry === 'zai',
   );
   // Z.ai is never offered: its API terms prohibit education services and services
   // for under-18s, so the entry is filtered out even when the config names it.
   const withoutZai = order.filter((provider) => provider !== 'zai');
-  const resolved: Array<'groq' | 'gemini' | 'zai'> =
-    withoutZai.length > 0 ? withoutZai : ['groq', 'gemini'];
+  const resolved: Array<'groq' | 'cloudflare' | 'gemini' | 'zai'> =
+    withoutZai.length > 0 ? withoutZai : ['groq', 'cloudflare', 'gemini'];
   // A learner's own words never leave for a provider that may train on them.
   return authoring ? resolved : resolved.filter((provider) => provider !== 'gemini');
 }
@@ -598,6 +598,82 @@ async function callGemini(messages: AiMessage[], temperature: number, maxTokens:
   }
 }
 
+/**
+ * Cloudflare Workers AI. The free plan gives 10,000 neurons a day, reset at 00:00 UTC,
+ * with a hard failure past that (no overage), and 300 text-generation requests a minute.
+ * The two llama models are the cheapest text models they publish, and neither is on
+ * their paid-only list, so nothing here needs a card.
+ */
+type CloudflareRunResponse = {
+  success?: boolean;
+  result?: { response?: string; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+  errors?: Array<{ code?: number; message?: string }>;
+};
+
+const CLOUDFLARE_TIMEOUT_MS = 60_000;
+
+let cloudflareSpentDay: string | null = null;
+
+function cloudflareUsable(): boolean {
+  if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) return false;
+  if (cloudflareSpentDay && cloudflareSpentDay !== today()) cloudflareSpentDay = null;
+  return !cloudflareSpentDay;
+}
+
+async function callCloudflare(
+  messages: AiMessage[],
+  temperature: number,
+  maxTokens: number,
+  model: 'fast' | 'strong',
+): Promise<string> {
+  if (!cloudflareUsable()) throw new AppError(AI_BUSY_MESSAGE, 503);
+  const modelName = model === 'strong' ? env.CLOUDFLARE_STRONG_MODEL : env.CLOUDFLARE_FAST_MODEL;
+  const base = env.CLOUDFLARE_BASE_URL.replace(/\/+$/, '');
+  const started = Date.now();
+  const response = await fetch(`${base}/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/ai/run/${modelName}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      messages: messages.map((message) => ({ role: message.role, content: message.content })),
+      temperature,
+      max_tokens: maxTokens,
+    }),
+    signal: AbortSignal.timeout(CLOUDFLARE_TIMEOUT_MS),
+  });
+  const raw = await response.text();
+  const waitMs = Date.now() - started;
+
+  let parsed: CloudflareRunResponse | null = null;
+  try {
+    parsed = JSON.parse(raw) as CloudflareRunResponse;
+  } catch {
+    parsed = null;
+  }
+
+  const errorText = parsed?.errors?.map((entry) => `${entry.code ?? ''} ${entry.message ?? ''}`.trim()).join('; ') ?? '';
+  const quotaHit = response.status === 429 || /neuron|quota|daily limit|exceed/i.test(errorText);
+  if (quotaHit) {
+    // Their free allocation fails hard rather than billing, so the rest of the UTC day
+    // goes to the next provider instead of retrying a wall.
+    cloudflareSpentDay = today();
+    console.warn(`[cloudflare] quota or rate wall after ${waitMs}ms (${response.status} ${errorText.slice(0, 120)}); resting until tomorrow`);
+    throw new AppError(AI_BUSY_MESSAGE, 503);
+  }
+  if (!response.ok || parsed?.success === false) {
+    throw new Error(`Cloudflare returned ${response.status}: ${errorText || raw.slice(0, 200)}`);
+  }
+
+  const text = parsed?.result?.response ?? '';
+  console.log(
+    `[cloudflare] model=${modelName} tokens_in=${parsed?.result?.usage?.prompt_tokens ?? '?'} tokens_out=${parsed?.result?.usage?.completion_tokens ?? '?'} wait_ms=${waitMs} chars=${text.length}`,
+  );
+  if (!text.trim()) throw new Error('Cloudflare returned an empty response');
+  return text;
+}
+
 /** Walks the configured provider order, so flipping Z.ai to first is a config change. */
 async function completeInOrder(
   messages: AiMessage[],
@@ -605,12 +681,22 @@ async function completeInOrder(
   maxTokens: number,
   startModel: string,
   authoring = false,
+  model: 'fast' | 'strong' = 'fast',
 ): Promise<string> {
   let lastError: unknown = null;
   for (const provider of providerOrder(authoring)) {
     if (provider === 'groq') {
       try {
         return await callWithRotation(messages, temperature, maxTokens, startModel);
+      } catch (error) {
+        lastError = error;
+        continue;
+      }
+    }
+    if (provider === 'cloudflare') {
+      if (!cloudflareUsable()) continue;
+      try {
+        return await callCloudflare(messages, temperature, maxTokens, model);
       } catch (error) {
         lastError = error;
         continue;
@@ -648,14 +734,14 @@ async function completeWithRetry(
   model: 'fast' | 'strong' = 'fast',
 ): Promise<string> {
   try {
-    return await completeInOrder(messages, temperature, maxTokens, startModel, authoring);
+    return await completeInOrder(messages, temperature, maxTokens, startModel, authoring, model);
   } catch (firstError) {
     const reason = firstError instanceof Error ? firstError.message : String(firstError);
     if (firstError instanceof AppError && /busy/i.test(firstError.message)) throw firstError;
     console.warn(`[ai] attempt 1 failed (${reason}); retrying once`);
     try {
       const estimate = estimateTokens(messages, maxTokens);
-      return await completeInOrder(messages, temperature, maxTokens, pickModel(estimate, true, model), authoring);
+      return await completeInOrder(messages, temperature, maxTokens, pickModel(estimate, true, model), authoring, model);
     } catch (secondError) {
       const secondReason = secondError instanceof Error ? secondError.message : String(secondError);
       throw new AppError(`AI request failed: ${secondReason}`, 502);
