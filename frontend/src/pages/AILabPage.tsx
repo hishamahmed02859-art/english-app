@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mic, MicOff, Plus, Send, Volume2 } from 'lucide-react';
+import { Mic, MicOff, PhoneOff, Plus, Send, Volume2 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
@@ -8,7 +8,14 @@ import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { apiErrorMessage } from '../lib/api';
 import { tutorApi } from '../lib/endpoints';
-import { speak, startListening, stopSpeaking } from '../lib/speech';
+import {
+  getSpeechRate,
+  recognitionSupport,
+  speak,
+  speechSupport,
+  startListening,
+  stopSpeaking,
+} from '../lib/speech';
 import type { TutorReply } from '../lib/types';
 
 interface BubbleMessage {
@@ -19,6 +26,8 @@ interface BubbleMessage {
   ar?: string;
   correctionEn?: string | null;
   correctionAr?: string | null;
+  /** Said out loud rather than typed, so the thread can show it came from the mic. */
+  spoken?: boolean;
 }
 
 const SESSION_KEY = 'tutorSessionId';
@@ -32,9 +41,17 @@ export function AILabPage() {
   const [sending, setSending] = useState(false);
   const [starting, setStarting] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [interim, setInterim] = useState('');
+  const [speaking, setSpeaking] = useState(false);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const voiceOnRef = useRef(false);
+  const sendingRef = useRef(false);
+  const sendRef = useRef<(text: string, spoken?: boolean) => void>(() => {});
+  const listenRef = useRef<() => void>(() => {});
 
   const startChat = useCallback(async () => {
     setStarting(true);
@@ -90,52 +107,164 @@ export function AILabPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, sending]);
+  }, [messages, sending, interim]);
 
-  const send = async (event: FormEvent) => {
-    event.preventDefault();
-    const text = input.trim();
-    if (!text || !sessionId) return;
-    setInput('');
-    setError('');
-    setMessages((current) => [...current, { id: `u-${Date.now()}`, role: 'user', text }]);
-    setSending(true);
-    try {
-      const data = await tutorApi.send(sessionId, text);
-      setMessages((current) => [
-        ...current,
-        {
-          id: String(data.message.id),
-          role: 'assistant',
-          text: data.reply.text,
-          en: data.reply.en,
-          ar: data.reply.ar,
-          correctionEn: data.reply.correctionEn,
-          correctionAr: data.reply.correctionAr,
-        },
-      ]);
-    } catch (caught) {
-      setError(apiErrorMessage(caught));
-    } finally {
-      setSending(false);
-    }
+  // Leaving the page must not leave the microphone or a voice running.
+  useEffect(() => {
+    return () => {
+      voiceOnRef.current = false;
+      recognitionRef.current?.stop();
+      stopSpeaking();
+    };
+  }, []);
+
+  const speakAnswer = useCallback((reply: TutorReply, done: () => void) => {
+    const english = reply.en || reply.text;
+    setSpeaking(true);
+    speak(english, 'en-US', getSpeechRate(), () => {
+      // The correction is the part he is meant to hear again, so it follows the answer.
+      if (reply.correctionEn) {
+        speak(reply.correctionEn, 'en-US', getSpeechRate(), () => {
+          setSpeaking(false);
+          done();
+        });
+        return;
+      }
+      setSpeaking(false);
+      done();
+    });
+  }, []);
+
+  const sendText = useCallback(
+    async (text: string, spoken = false) => {
+      const trimmed = text.trim();
+      if (!trimmed || !sessionId || sendingRef.current) return;
+      setInput('');
+      setInterim('');
+      setError('');
+      setMessages((current) => [...current, { id: `u-${Date.now()}`, role: 'user', text: trimmed, spoken }]);
+      setSending(true);
+      sendingRef.current = true;
+      try {
+        const data = await tutorApi.send(sessionId, trimmed);
+        setMessages((current) => [
+          ...current,
+          {
+            id: String(data.message.id),
+            role: 'assistant',
+            text: data.reply.text,
+            en: data.reply.en,
+            ar: data.reply.ar,
+            correctionEn: data.reply.correctionEn,
+            correctionAr: data.reply.correctionAr,
+          },
+        ]);
+        setSending(false);
+        sendingRef.current = false;
+        if (spoken) {
+          // A spoken turn stays a conversation: the answer is read out, then the mic reopens.
+          speakAnswer(data.reply, () => {
+            if (voiceOnRef.current) listenRef.current();
+          });
+          return;
+        }
+        if (voiceOnRef.current) listenRef.current();
+      } catch (caught) {
+        setError(apiErrorMessage(caught));
+        setSending(false);
+        sendingRef.current = false;
+        if (voiceOnRef.current) listenRef.current();
+      }
+    },
+    [sessionId, speakAnswer],
+  );
+
+  sendRef.current = (text, spoken) => {
+    void sendText(text, spoken);
   };
 
-  const toggleMic = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
+  const stopVoice = useCallback(() => {
+    voiceOnRef.current = false;
+    setVoiceOn(false);
+    setListening(false);
+    setInterim('');
+    setSpeaking(false);
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    stopSpeaking();
+  }, []);
+
+  const startListen = useCallback(() => {
+    if (!voiceOnRef.current || sendingRef.current) return;
+    const support = recognitionSupport();
+    if (!support.supported) {
+      voiceOnRef.current = false;
+      setVoiceOn(false);
+      setNotice(support.reason === 'insecure' ? t('tutor.voiceInsecure') : t('tutor.micUnsupported'));
       return;
     }
+    // The tutor must not hear itself answer.
+    stopSpeaking();
+    setSpeaking(false);
+    let delivered = false;
     const recognition = startListening(
-      (text) => setInput(text),
-      () => setListening(false),
+      (finalText) => {
+        delivered = true;
+        setListening(false);
+        sendRef.current(finalText, true);
+      },
+      () => {
+        setListening(false);
+        // The microphone closing on its own is a pause, not the end of the call.
+        if (delivered || !voiceOnRef.current || sendingRef.current) return;
+        window.setTimeout(() => {
+          if (voiceOnRef.current && !sendingRef.current) listenRef.current();
+        }, 350);
+      },
+      (code) => {
+        setListening(false);
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          setNotice(t('tutor.micBlocked'));
+          voiceOnRef.current = false;
+          setVoiceOn(false);
+          return;
+        }
+        if (code === 'network') setNotice(t('tutor.micNetwork'));
+      },
+      { lang: 'en-US', interim: setInterim, continuous: false, silent: true },
     );
     if (recognition) {
       recognitionRef.current = recognition;
       setListening(true);
     }
+  }, [t]);
+
+  listenRef.current = startListen;
+
+  const toggleVoice = () => {
+    if (voiceOn) {
+      stopVoice();
+      return;
+    }
+    setNotice('');
+    const support = recognitionSupport();
+    if (!support.supported) {
+      setNotice(support.reason === 'insecure' ? t('tutor.voiceInsecure') : t('tutor.micUnsupported'));
+      return;
+    }
+    voiceOnRef.current = true;
+    setVoiceOn(true);
+    startListen();
   };
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text || !sessionId) return;
+    await sendText(text);
+  };
+
+  const support = speechSupport();
 
   return (
     <div className="space-y-4">
@@ -194,30 +323,70 @@ export function AILabPage() {
                       </button>
                     </>
                   ) : (
-                    <p className="whitespace-pre-line">{message.text}</p>
+                    <p className="whitespace-pre-line" dir="auto">
+                      {message.text}
+                    </p>
                   )}
                 </div>
               </div>
             ))}
+            {interim ? (
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm leading-7 text-brand-800">
+                  <span dir="auto">{interim}</span>
+                </div>
+              </div>
+            ) : null}
             {sending ? <p className="text-xs font-semibold text-slate-400">{t('tutor.thinking')}</p> : null}
             <div ref={bottomRef} />
           </div>
         )}
 
+        {voiceOn ? (
+          <div className="flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-800">
+            <span className={`h-2.5 w-2.5 rounded-full ${listening ? 'animate-ping bg-brand-600' : 'bg-brand-300'}`} />
+            {speaking ? t('tutor.speakingNow') : listening ? t('tutor.listeningNow') : t('tutor.voiceWaiting')}
+          </div>
+        ) : null}
+
+        {notice ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{notice}</p> : null}
+
         <p className="border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-500">
-          {t('tutor.aiNotice')}
+          {voiceOn ? t('tutor.voiceHint') : t('tutor.aiNotice')}
         </p>
 
         <form onSubmit={send} className="flex items-center gap-2 pt-2">
-          <Button type="button" variant={listening ? 'danger' : 'secondary'} onClick={toggleMic}>
-            {listening ? <MicOff size={16} /> : <Mic size={16} />}
-            {listening ? t('common.listening') : ''}
-          </Button>
+          <button
+            type="button"
+            onClick={toggleVoice}
+            aria-pressed={voiceOn}
+            aria-label={voiceOn ? t('tutor.micStop') : t('tutor.micStart')}
+            data-testid="voice-toggle"
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition ${
+              listening
+                ? 'bg-red-600 ring-4 ring-red-200'
+                : voiceOn
+                  ? 'bg-brand-700 ring-4 ring-brand-100'
+                  : 'bg-brand-600 hover:bg-brand-700'
+            }`}
+          >
+            {voiceOn ? <MicOff size={20} /> : <Mic size={20} />}
+          </button>
+          {voiceOn ? (
+            <button
+              type="button"
+              onClick={stopVoice}
+              aria-label={t('tutor.endVoice')}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700"
+            >
+              <PhoneOff size={16} />
+            </button>
+          ) : null}
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder={t('tutor.placeholder')}
-            className="field flex-1"
+            className="field min-w-0 flex-1"
             dir="auto"
             disabled={!sessionId}
           />
@@ -228,6 +397,10 @@ export function AILabPage() {
             <Volume2 size={16} />
           </Button>
         </form>
+
+        {!support.synthesis ? (
+          <p className="text-[11px] font-semibold text-amber-700">{t('tutor.noVoiceOutput')}</p>
+        ) : null}
       </Card>
     </div>
   );

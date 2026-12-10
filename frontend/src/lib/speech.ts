@@ -1,12 +1,39 @@
+interface RecognitionAlternative {
+  transcript: string;
+}
+
+interface RecognitionResult {
+  isFinal: boolean;
+  0: RecognitionAlternative;
+}
+
+interface RecognitionResultList {
+  length: number;
+  [index: number]: RecognitionResult;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
+  onresult: ((event: { resultIndex: number; results: RecognitionResultList }) => void) | null;
   onend: (() => void) | null;
   onerror: ((event: { error?: string }) => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
+}
+
+export interface ListeningOptions {
+  /** Language the learner speaks. English by default: that is what they practise. */
+  lang?: string;
+  /** Called with the words so far, before the learner finishes, so they can see it listening. */
+  interim?: (text: string) => void;
+  /** Keep the microphone open after a pause instead of ending the turn. */
+  continuous?: boolean;
+  /** Return null quietly instead of alerting, so the screen can say what is wrong. */
+  silent?: boolean;
 }
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
@@ -41,6 +68,8 @@ export function speak(text: string, lang = 'en-US', rate = getSpeechRate(), onEn
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
   utterance.rate = rate;
+  const voice = voiceFor(lang);
+  if (voice) utterance.voice = voice;
   if (onEnd) {
     utterance.onend = () => onEnd();
     utterance.onerror = () => onEnd();
@@ -111,6 +140,8 @@ function speakSentence(index: number): void {
   const utterance = new SpeechSynthesisUtterance(sequence.sentences[index]);
   utterance.lang = sequence.lang;
   utterance.rate = sequence.rate;
+  const voice = voiceFor(sequence.lang);
+  if (voice) utterance.voice = voice;
   const key = sequence.key;
   utterance.onend = () => {
     if (!sequence || sequence.key !== key || sequence.status !== 'playing') return;
@@ -181,26 +212,68 @@ export function englishPart(line: string): string {
   return /[A-Za-z]/.test(english) ? english : '';
 }
 
+/** Whether this browser can listen at all, and why not when it cannot. */
+export function recognitionSupport(): { supported: boolean; reason: 'unsupported' | 'insecure' | '' } {
+  const globalWindow = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  const Recognition = globalWindow.SpeechRecognition ?? globalWindow.webkitSpeechRecognition;
+  if (!Recognition) return { supported: false, reason: 'unsupported' };
+  // Recognition is served over the network, and browsers refuse it on plain http.
+  if (!window.isSecureContext) return { supported: false, reason: 'insecure' };
+  return { supported: true, reason: '' };
+}
+
 export function startListening(
   onResult: (text: string) => void,
   onEnd: () => void,
   onError?: (code: string) => void,
+  options: ListeningOptions = {},
 ): SpeechRecognitionLike | null {
+  const { lang = 'en-US', interim, continuous = false, silent = false } = options;
   const globalWindow = window as unknown as {
     SpeechRecognition?: SpeechRecognitionConstructor;
     webkitSpeechRecognition?: SpeechRecognitionConstructor;
   };
   const Recognition = globalWindow.SpeechRecognition ?? globalWindow.webkitSpeechRecognition;
   if (!Recognition) {
-    alert('متصفحك لا يدعم التعرف على الصوت. استخدم Chrome.');
+    if (!silent) alert('متصفحك لا يدعم التعرف على الصوت. استخدم Chrome.');
     return null;
   }
   const recognition = new Recognition();
-  recognition.lang = 'en-US';
-  recognition.interimResults = false;
+  recognition.lang = lang;
+  recognition.continuous = continuous;
+  recognition.interimResults = Boolean(interim) || continuous;
   recognition.maxAlternatives = 1;
-  recognition.onresult = (event) => onResult(event.results[0][0].transcript);
-  recognition.onend = onEnd;
+
+  // Words land in pieces: interim ones change as the recogniser revises them, final
+  // ones are settled. The final text is only handed over once, on end.
+  let settled = '';
+  recognition.onresult = (event) => {
+    let pending = '';
+    for (let index = event.resultIndex; index < event.results.length; index += 1) {
+      const result = event.results[index];
+      const transcript = result?.[0]?.transcript ?? '';
+      if (result.isFinal) settled = `${settled} ${transcript}`.trim();
+      else pending = `${pending} ${transcript}`.trim();
+    }
+    if (interim) {
+      interim(pending || settled);
+    } else if (settled) {
+      const text = settled;
+      settled = '';
+      onResult(text);
+    }
+  };
+  recognition.onend = () => {
+    if (settled) {
+      const text = settled;
+      settled = '';
+      onResult(text);
+    }
+    onEnd();
+  };
   // A recogniser error used to end the recording silently, which read as "nothing
   // happened". It now reaches the caller so the screen can say what went wrong.
   recognition.onerror = (event) => {
@@ -209,4 +282,41 @@ export function startListening(
   };
   recognition.start();
   return recognition;
+}
+
+let voicesCache: SpeechSynthesisVoice[] = [];
+
+function loadVoices(): void {
+  if (!('speechSynthesis' in window)) return;
+  voicesCache = window.speechSynthesis.getVoices();
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+}
+
+/** The device voice for a language, falling back to the same language family. */
+export function voiceFor(lang: string): SpeechSynthesisVoice | undefined {
+  if (!('speechSynthesis' in window)) return undefined;
+  if (voicesCache.length === 0) loadVoices();
+  const wanted = lang.toLowerCase();
+  const exact = voicesCache.find((voice) => voice.lang.toLowerCase() === wanted);
+  if (exact) return exact;
+  const family = wanted.split('-')[0];
+  return voicesCache.find((voice) => voice.lang.toLowerCase().startsWith(family));
+}
+
+/**
+ * What this device can actually do out loud. Arabic speech is common on phones and
+ * missing on some desktops, so the screen says which half is available instead of
+ * pretending the reply will be spoken.
+ */
+export function speechSupport(): { synthesis: boolean; arabic: boolean; english: boolean } {
+  if (!('speechSynthesis' in window)) return { synthesis: false, arabic: false, english: false };
+  return {
+    synthesis: true,
+    arabic: Boolean(voiceFor('ar-EG') ?? voiceFor('ar-SA') ?? voiceFor('ar')),
+    english: Boolean(voiceFor('en-US') ?? voiceFor('en-GB') ?? voiceFor('en')),
+  };
 }
