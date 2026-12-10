@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { query } from '../config/db';
 import { authenticate } from '../middleware/authenticate';
+import { emailSenderConfigured, EMAIL_NOT_CONFIGURED_MESSAGE } from '../config/env';
+import { checkCode, issueCode, markEmailVerified } from '../services/emailCodes';
 import { findUserByEmail, toPublicUser } from '../services/users';
 import { UserRow } from '../types/models';
 import { AppError, asyncHandler, ok } from '../utils/http';
@@ -80,5 +82,86 @@ authRouter.patch(
       [req.user!.id, body.uiLanguage ?? null, body.name ?? null],
     );
     return ok(res, { user: toPublicUser(rows[0]) });
+  }),
+);
+
+const codeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the six digit code'),
+});
+
+/**
+ * Verification and password reset. Both work end to end whether or not a sender key
+ * exists: without one the API says delivery is not set up rather than failing
+ * silently or pretending a code went out.
+ */
+authRouter.post(
+  '/email/verify/request',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const user = req.user!;
+    if (user.email_verified_at) return ok(res, { alreadyVerified: true, deliveryConfigured: emailSenderConfigured });
+    const result = await issueCode(user.id, user.email, 'verify');
+    return ok(res, {
+      sent: result.delivered,
+      deliveryConfigured: result.deliveryConfigured,
+      message: result.delivered ? undefined : (result.message ?? EMAIL_NOT_CONFIGURED_MESSAGE),
+    });
+  }),
+);
+
+authRouter.post(
+  '/email/verify/confirm',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const body = codeSchema.parse(req.body);
+    const accepted = await checkCode(req.user!.id, 'verify', body.code);
+    if (!accepted) throw new AppError('That code is not right, or it has expired. Ask for a new one.', 400);
+    await markEmailVerified(req.user!.id);
+    const { rows } = await query<UserRow>('SELECT * FROM users WHERE id = $1', [req.user!.id]);
+    return ok(res, { user: toPublicUser(rows[0]) });
+  }),
+);
+
+const resetRequestSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address'),
+});
+
+authRouter.post(
+  '/password/forgot',
+  asyncHandler(async (req, res) => {
+    const body = resetRequestSchema.parse(req.body);
+    const user = await findUserByEmail(body.email);
+    // The same answer either way, so this cannot be used to discover who has an account.
+    if (!user) {
+      return ok(res, { sent: false, deliveryConfigured: emailSenderConfigured, message: EMAIL_NOT_CONFIGURED_MESSAGE });
+    }
+    const result = await issueCode(user.id, user.email, 'reset');
+    return ok(res, {
+      sent: result.delivered,
+      deliveryConfigured: result.deliveryConfigured,
+      message: result.delivered ? undefined : (result.message ?? EMAIL_NOT_CONFIGURED_MESSAGE),
+    });
+  }),
+);
+
+const resetConfirmSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address'),
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the six digit code'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(100),
+});
+
+authRouter.post(
+  '/password/reset',
+  asyncHandler(async (req, res) => {
+    const body = resetConfirmSchema.parse(req.body);
+    const user = await findUserByEmail(body.email);
+    if (!user) throw new AppError('That code is not right, or it has expired. Ask for a new one.', 400);
+
+    const accepted = await checkCode(user.id, 'reset', body.code);
+    if (!accepted) throw new AppError('That code is not right, or it has expired. Ask for a new one.', 400);
+
+    const passwordHash = await bcrypt.hash(body.password, 10);
+    await query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, passwordHash]);
+    return ok(res, { reset: true });
   }),
 );

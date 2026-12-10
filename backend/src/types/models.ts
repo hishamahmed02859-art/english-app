@@ -15,6 +15,8 @@ export interface UserRow {
   streak_days: number;
   last_active: string | null;
   created_at: string;
+  /** Set when the learner confirms a code sent to their address. */
+  email_verified_at: string | null;
 }
 
 export interface PublicUser {
@@ -27,6 +29,7 @@ export interface PublicUser {
   xp: number;
   streakDays: number;
   lastActive: string | null;
+  emailVerified: boolean;
   createdAt: string;
   isAdmin: boolean;
 }

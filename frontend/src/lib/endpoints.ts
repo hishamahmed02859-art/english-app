@@ -34,6 +34,16 @@ export const authApi = {
   me: () => getData<{ user: User }>('/auth/me'),
   update: (body: { uiLanguage?: 'ar' | 'en'; name?: string }) =>
     patchData<{ user: User }>('/auth/me', body),
+  requestVerify: () =>
+    postData<{ sent?: boolean; alreadyVerified?: boolean; deliveryConfigured: boolean; message?: string }>(
+      '/auth/email/verify/request',
+      {},
+    ),
+  confirmVerify: (code: string) => postData<{ user: User }>('/auth/email/verify/confirm', { code }),
+  forgotPassword: (email: string) =>
+    postData<{ sent: boolean; deliveryConfigured: boolean; message?: string }>('/auth/password/forgot', { email }),
+  resetPassword: (body: { email: string; code: string; password: string }) =>
+    postData<{ reset: boolean }>('/auth/password/reset', body),
 };
 
 export const profileApi = {

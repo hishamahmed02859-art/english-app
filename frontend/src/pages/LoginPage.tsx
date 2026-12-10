@@ -60,6 +60,9 @@ export function LoginPage() {
         <Button type="submit" className="w-full" size="lg" loading={loading}>
           {t('auth.login')}
         </Button>
+        <Link to="/forgot-password" className="block text-center text-xs font-semibold text-brand-700">
+          {t('auth.forgotLink')}
+        </Link>
       </form>
       <p className="mt-4 text-center text-sm text-slate-500">
         {t('auth.noAccount')}{' '}

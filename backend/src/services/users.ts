@@ -13,6 +13,7 @@ export function toPublicUser(row: UserRow): PublicUser {
     xp: row.xp,
     streakDays: row.streak_days,
     lastActive: row.last_active,
+    emailVerified: Boolean(row.email_verified_at),
     createdAt: new Date(row.created_at).toISOString(),
     isAdmin: isAdminEmail(row.email),
   };

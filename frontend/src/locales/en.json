@@ -64,7 +64,19 @@
     "signIn": "Sign in",
     "invalidEmail": "Enter a valid email address",
     "passwordShort": "Password must be at least 8 characters",
-    "nameShort": "Name must be at least 2 characters"
+    "nameShort": "Name must be at least 2 characters",
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your email and we will send a six digit code to change your password.",
+    "sendResetCode": "Send the code",
+    "code": "Verification code (6 digits)",
+    "newPassword": "New password",
+    "resetPassword": "Change the password",
+    "useAnotherEmail": "Use another email",
+    "resetDone": "Your password has changed. You can sign in with it now.",
+    "backToLogin": "Back to sign in",
+    "resetCodeSent": "We sent a code to your email.",
+    "resetDeliveryUnavailable": "Email delivery is not set up on the server yet, so no code can be sent. The rest of the flow is ready and waiting for a sender key."
   },
   "dashboard": {
     "welcome": "Welcome {{name}}",
@@ -291,7 +303,14 @@
     "practiceAttemptOne": "1 attempt",
     "roleplayCountOne": "1 conversation",
     "wordsDueOne": "1 word due for review today",
-    "dailyCountOne": "1 of {{total}} done"
+    "dailyCountOne": "1 of {{total}} done",
+    "verifyTitle": "Verify your email",
+    "verifyHint": "Your address {{email}} is not confirmed yet. If a code reached you, enter it here.",
+    "verifySend": "Send a code",
+    "verifyConfirm": "Confirm",
+    "verifyCodeSent": "We sent a code to your email.",
+    "verifyUnavailable": "Email delivery is not set up on the server yet, so no code can be sent.",
+    "verifyDone": "Your email is confirmed."
   },
   "errors": {
     "generic": "Something went wrong, try again",

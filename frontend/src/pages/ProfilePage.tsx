@@ -13,6 +13,7 @@ import {
 import { ArrowLeft, CheckCircle2, Circle, Flame, Lock, Star, Target, BookOpen, MessagesSquare } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { VerifyEmailCard } from '../components/VerifyEmailCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { ProgressBar } from '../components/ProgressBar';
 import { Skeleton } from '../components/Skeleton';
@@ -97,6 +98,8 @@ export function ProfilePage() {
       </div>
 
       {error ? <ErrorBanner message={error} onRetry={load} /> : null}
+
+      <VerifyEmailCard />
 
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">

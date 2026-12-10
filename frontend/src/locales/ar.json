@@ -64,7 +64,19 @@
     "signIn": "ادخل",
     "invalidEmail": "اكتب بريد إلكتروني صحيح",
     "passwordShort": "كلمة السر لازم 8 حروف على الأقل",
-    "nameShort": "الاسم لازم حرفين على الأقل"
+    "nameShort": "الاسم لازم حرفين على الأقل",
+    "forgotLink": "نسيت كلمة السر؟",
+    "forgotTitle": "استعادة كلمة السر",
+    "forgotSubtitle": "ابعت بريدك، وهنبعتلك كود 6 أرقام تغيّر بيه كلمة السر.",
+    "sendResetCode": "ابعت الكود",
+    "code": "كود التأكيد (6 أرقام)",
+    "newPassword": "كلمة السر الجديدة",
+    "resetPassword": "غيّر كلمة السر",
+    "useAnotherEmail": "استخدم بريد تاني",
+    "resetDone": "كلمة السر اتغيّرت. تقدر تدخل بيها دلوقتي.",
+    "backToLogin": "رجوع لتسجيل الدخول",
+    "resetCodeSent": "بعتنالك كود على بريدك.",
+    "resetDeliveryUnavailable": "إرسال البريد مش متظبط على السيرفر لسه، فمفيش كود بيتبعت. باقي الخطوات جاهزة ومستنية مفتاح الإرسال."
   },
   "dashboard": {
     "welcome": "أهلاً {{name}}",
@@ -291,7 +303,14 @@
     "practiceAttemptOne": "محاولة واحدة",
     "roleplayCountOne": "محادثة واحدة",
     "wordsDueOne": "كلمة واحدة مستنية مراجعة النهاردة",
-    "dailyCountOne": "خلصت واحدة من {{total}}"
+    "dailyCountOne": "خلصت واحدة من {{total}}",
+    "verifyTitle": "تأكيد بريدك",
+    "verifyHint": "بريدك {{email}} لسه مش متأكد. لو بعتنالك كود، اكتبه هنا.",
+    "verifySend": "ابعت كود",
+    "verifyConfirm": "أكّد",
+    "verifyCodeSent": "بعتنالك كود على بريدك.",
+    "verifyUnavailable": "إرسال البريد مش متظبط على السيرفر لسه، فمفيش كود بيتبعت.",
+    "verifyDone": "بريدك اتأكد."
   },
   "errors": {
     "generic": "حصلت مشكلة، جرب تاني",

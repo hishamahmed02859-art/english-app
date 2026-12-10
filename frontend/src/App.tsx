@@ -8,6 +8,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { LessonPage } from './pages/LessonPage';
 import { LevelLessonsPage } from './pages/LevelLessonsPage';
 import { LevelsPage } from './pages/LevelsPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlacementPage } from './pages/PlacementPage';
 import { ExamPage } from './pages/ExamPage';
@@ -23,6 +24,7 @@ export default function App() {
     <ArabicVisibilityProvider>
       <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route
         element={

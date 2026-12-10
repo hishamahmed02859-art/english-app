@@ -11,6 +11,7 @@ export interface User {
   streakDays: number;
   lastActive: string | null;
   createdAt: string;
+  emailVerified?: boolean;
   isAdmin?: boolean;
 }
 

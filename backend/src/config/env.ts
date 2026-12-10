@@ -20,6 +20,12 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   ADMIN_EMAILS: z.string().optional().default(''),
   CURRICULUM_TOKEN: z.string().optional().default(''),
+  // Email delivery switch. Empty means the verification and reset flows run but
+  // cannot deliver a code, and the API says so instead of failing silently.
+  EMAIL_PROVIDER: z.enum(['brevo', 'resend']).optional(),
+  EMAIL_API_KEY: z.string().optional().default(''),
+  EMAIL_FROM_ADDRESS: z.string().optional().default(''),
+  EMAIL_FROM_NAME: z.string().optional().default('English from Zero'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -49,6 +55,11 @@ export const adminEmails = (raw.ADMIN_EMAILS ?? '')
 
 export const aiConfigured =
   raw.AI_PROVIDER === 'groq' ? Boolean(raw.GROQ_API_KEY) : Boolean(raw.OPENAI_API_KEY);
+
+export const emailSenderConfigured = Boolean(raw.EMAIL_PROVIDER && raw.EMAIL_API_KEY && raw.EMAIL_FROM_ADDRESS);
+
+export const EMAIL_NOT_CONFIGURED_MESSAGE =
+  'Email delivery is not set up yet, so no code can be sent. The rest of the flow works; a sender key is all that is missing.';
 
 export const AI_NOT_CONFIGURED_MESSAGE =
   'AI is not configured yet: add GROQ_API_KEY (or OPENAI_API_KEY) to the backend environment.';
