@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { aiConfigured, env } from './config/env';
-import { closePool } from './config/db';
+import { closePool, query } from './config/db';
 import { scheduleDailyTasks } from './jobs/dailyTasks';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { adminRouter } from './routes/admin';
@@ -53,9 +53,19 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  // The free database sleeps, so health reports its state instead of hiding it.
+  // It stays 200 either way: a failing health check would make the platform
+  // restart the service in a loop instead of letting it wake.
+  let database = 'up';
+  try {
+    await query('SELECT 1');
+  } catch {
+    database = 'waking';
+  }
   ok(res, {
     status: 'ok',
+    database,
     aiConfigured,
     environment: env.NODE_ENV,
     uptimeSeconds: Math.round(process.uptime()),

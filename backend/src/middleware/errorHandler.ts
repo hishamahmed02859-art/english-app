@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { isConnectivityError } from '../config/db';
 import { AppError, fail } from '../utils/http';
 
 export function notFoundHandler(req: Request, res: Response): void {
@@ -23,7 +24,10 @@ export function errorHandler(
     fail(res, message, 400);
     return;
   }
-  const message = error instanceof Error ? error.message : 'Unexpected server error';
   console.error('[error]', error);
-  fail(res, message, 500);
+  if (isConnectivityError(error)) {
+    fail(res, 'The app is waking up. Please try again in a few seconds.', 503);
+    return;
+  }
+  fail(res, 'Something went wrong on our side. Please try again.', 500);
 }

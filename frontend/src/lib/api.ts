@@ -65,6 +65,10 @@ export async function deleteData<T>(url: string, body?: unknown): Promise<T> {
 
 export function apiErrorMessage(error: unknown): string {
   const axiosError = error as AxiosError<{ error?: string }>;
+  const status = axiosError?.response?.status;
+  // A 5xx is our fault, not the learner's, and its text may be a raw internal
+  // message. Show something a person can act on instead.
+  if (status && status >= 500) return i18n.t('errors.startingUp');
   const serverMessage = axiosError?.response?.data?.error;
   if (serverMessage) return serverMessage;
   if (axiosError?.code === 'ERR_NETWORK') return i18n.t('errors.network');

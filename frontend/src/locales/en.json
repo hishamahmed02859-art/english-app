@@ -316,7 +316,8 @@
     "generic": "Something went wrong, try again",
     "network": "Cannot reach the server",
     "aiUnavailable": "The AI service is not available right now. Try again shortly.",
-    "unauthorized": "Please sign in again"
+    "unauthorized": "Please sign in again",
+    "startingUp": "The app is waking up. Wait a few seconds and try again."
   },
   "app": {
     "name": "English from Zero",
