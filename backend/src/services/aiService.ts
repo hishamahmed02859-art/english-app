@@ -396,13 +396,15 @@ let zaiInFlight = false;
 let zaiBusyUntil = 0;
 let zaiSpentDay: string | null = null;
 
-function providerOrder(): Array<'groq' | 'zai'> {
+function providerOrder(): Array<'groq' | 'gemini' | 'zai'> {
   const raw = (process.env.AI_PROVIDER_ORDER ?? env.AI_PROVIDER_ORDER ?? 'groq,zai')
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
-  const order = raw.filter((entry): entry is 'groq' | 'zai' => entry === 'groq' || entry === 'zai');
-  return order.length > 0 ? order : ['groq', 'zai'];
+  const order = raw.filter((entry): entry is 'groq' | 'gemini' | 'zai' =>
+    entry === 'groq' || entry === 'gemini' || entry === 'zai',
+  );
+  return order.length > 0 ? order : ['groq', 'gemini', 'zai'];
 }
 
 function zaiUsable(): boolean {
@@ -466,6 +468,100 @@ async function callZai(messages: AiMessage[], temperature: number, maxTokens: nu
   }
 }
 
+/**
+ * Gemini's free tier, measured on a real key: 15 requests a minute per model, and the
+ * refusal names that number, carries a retryDelay, and answers 10 simultaneous calls
+ * from idle without complaint. So it is a per-minute budget rather than a single slot:
+ * this keeps its own minute window and waits out the retry delay Google sends.
+ */
+const GEMINI_TIMEOUT_MS = 60_000;
+const GEMINI_REQUESTS_PER_MINUTE = 15;
+
+let geminiMinuteStamps: number[] = [];
+let geminiBusyUntil = 0;
+
+function geminiRoomThisMinute(): boolean {
+  const cutoff = Date.now() - 60_000;
+  geminiMinuteStamps = geminiMinuteStamps.filter((at) => at >= cutoff);
+  return geminiMinuteStamps.length < GEMINI_REQUESTS_PER_MINUTE;
+}
+
+function geminiUsable(): boolean {
+  return Boolean(env.GEMINI_API_KEY) && Date.now() >= geminiBusyUntil && geminiRoomThisMinute();
+}
+
+async function callGemini(messages: AiMessage[], temperature: number, maxTokens: number): Promise<string> {
+  if (!env.GEMINI_API_KEY) throw new AppError(AI_NOT_CONFIGURED_MESSAGE, 503);
+  if (!geminiUsable()) throw new AppError(AI_BUSY_MESSAGE, 503);
+
+  const system = messages.filter((message) => message.role === 'system').map((message) => message.content).join('\n');
+  const contents = messages
+    .filter((message) => message.role !== 'system')
+    .map((message) => ({
+      role: message.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: message.content }],
+    }));
+
+  geminiMinuteStamps.push(Date.now());
+  const started = Date.now();
+  try {
+    const response = await fetch(
+      `${env.GEMINI_BASE_URL.replace(/\/+$/, '')}/models/${env.GEMINI_MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+          contents,
+          generationConfig: { temperature, maxOutputTokens: maxTokens },
+        }),
+        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+      },
+    );
+    const raw = await response.text();
+    const waitMs = Date.now() - started;
+
+    if (!response.ok) {
+      let message = '';
+      let retryMs = 60_000;
+      try {
+        const parsed = JSON.parse(raw) as {
+          error?: { message?: string; details?: Array<{ retryDelay?: string }> };
+        };
+        message = parsed.error?.message ?? '';
+        const retry = parsed.error?.details?.find((detail) => detail.retryDelay)?.retryDelay;
+        const seconds = retry ? Number.parseFloat(retry) : NaN;
+        if (Number.isFinite(seconds) && seconds > 0) retryMs = Math.min(120_000, seconds * 1_000);
+      } catch {
+        message = '';
+      }
+      if (response.status === 429) {
+        geminiBusyUntil = Date.now() + retryMs;
+        console.warn(`[gemini] quota refused after ${waitMs}ms; backing off ${Math.round(retryMs / 1000)}s`);
+        throw new AppError(AI_BUSY_MESSAGE, 503);
+      }
+      throw new Error(`Gemini returned ${response.status}: ${message || raw.slice(0, 200)}`);
+    }
+
+    const payload = JSON.parse(raw) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number };
+    };
+    const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
+    console.log(
+      `[gemini] model=${env.GEMINI_MODEL} tokens_in=${payload.usageMetadata?.promptTokenCount ?? '?'} tokens_out=${payload.usageMetadata?.candidatesTokenCount ?? '?'} wait_ms=${waitMs} chars=${text.length}`,
+    );
+    if (!text.trim()) throw new Error('Gemini returned an empty response');
+    return text;
+  } catch (error) {
+    if (error instanceof Error && /aborted|timeout/i.test(error.message)) {
+      geminiBusyUntil = Date.now() + 30_000;
+      console.warn(`[gemini] timed out after ${Date.now() - started}ms; backing off 30s`);
+    }
+    throw error;
+  }
+}
+
 /** Walks the configured provider order, so flipping Z.ai to first is a config change. */
 async function completeInOrder(
   messages: AiMessage[],
@@ -478,6 +574,15 @@ async function completeInOrder(
     if (provider === 'groq') {
       try {
         return await completeInOrder(messages, temperature, maxTokens, startModel);
+      } catch (error) {
+        lastError = error;
+        continue;
+      }
+    }
+    if (provider === 'gemini') {
+      if (!geminiUsable()) continue;
+      try {
+        return await callGemini(messages, temperature, maxTokens);
       } catch (error) {
         lastError = error;
         continue;

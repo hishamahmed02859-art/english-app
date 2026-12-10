@@ -14,11 +14,14 @@ const envSchema = z.object({
   GROQ_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_BASE_URL: z.string().min(1).default('https://api.openai.com/v1'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_BASE_URL: z.string().min(1).default('https://generativelanguage.googleapis.com/v1beta'),
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   ZAI_API_KEY: z.string().optional(),
   ZAI_BASE_URL: z.string().min(1).default('https://api.z.ai/api/paas/v4'),
   ZAI_MODEL: z.string().min(1).default('glm-4.7-flash'),
   /** Provider order for background work, e.g. "groq,zai". Config only, no code change to flip. */
-  AI_PROVIDER_ORDER: z.string().min(1).default('groq,zai'),
+  AI_PROVIDER_ORDER: z.string().min(1).default('groq,gemini,zai'),
   AI_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
   AI_MODEL_FALLBACK: z.string().min(1).default('qwen/qwen3.8-27b'),
   YOUTUBE_VIDEO_ID: z.string().min(1).default('nSrjNHK6slw'),
@@ -59,7 +62,7 @@ export const adminEmails = (raw.ADMIN_EMAILS ?? '')
   .filter((entry) => entry.length > 0);
 
 export const aiConfigured =
-  (raw.AI_PROVIDER === 'groq' ? Boolean(raw.GROQ_API_KEY) : Boolean(raw.OPENAI_API_KEY)) || Boolean(raw.ZAI_API_KEY);
+  (raw.AI_PROVIDER === 'groq' ? Boolean(raw.GROQ_API_KEY) : Boolean(raw.OPENAI_API_KEY)) || Boolean(raw.ZAI_API_KEY) || Boolean(raw.GEMINI_API_KEY);
 
 export const emailSenderConfigured = Boolean(raw.EMAIL_PROVIDER && raw.EMAIL_API_KEY && raw.EMAIL_FROM_ADDRESS);
 
