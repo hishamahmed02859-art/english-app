@@ -38,6 +38,15 @@ lessonsRouter.get(
     const { view, levels } = await loadLesson(req);
     const lesson = view.lesson;
 
+    // Opening a lesson is what makes it "read": the list can then show done, read
+    // and not started as three real states instead of two.
+    await query(
+      `INSERT INTO user_lesson_progress (user_id, lesson_id, status)
+       VALUES ($1, $2, 'in_progress')
+       ON CONFLICT (user_id, lesson_id) DO NOTHING`,
+      [req.user!.id, lesson.id],
+    );
+
     const tasks = await query<TaskRow>('SELECT * FROM tasks WHERE lesson_id = $1 ORDER BY id ASC LIMIT 1', [
       lesson.id,
     ]);
@@ -83,7 +92,7 @@ lessonsRouter.get(
         contentExtraAr: lesson.content_extra_ar ?? '',
         contentExtraEn: lesson.content_extra_en ?? '',
         order: lesson.order,
-        status: view.status,
+        status: view.status === 'completed' ? 'completed' : 'in_progress',
         score: view.score,
       },
       video: {
