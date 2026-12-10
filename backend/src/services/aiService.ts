@@ -39,10 +39,105 @@ const DEFAULT_MAX_TOKENS = 800;
  * app inside it, and when the budget is gone we fail fast with a plain message
  * instead of burning the remaining quota on retries.
  */
+/**
+ * Groq's free tier gives each chat model its own 200K tokens a day, so the app
+ * spreads work across the models it ships with instead of spending one budget.
+ * The limits below are Groq's published free-tier numbers for one model; the
+ * account-wide guard is scaled by the number of models actually in the pool.
+ */
+const GROQ_MODEL_POOL = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+
+function modelPool(): string[] {
+  const configured = (process.env.AI_MODELS ?? '')
+    .split(',')
+    .map((model) => model.trim())
+    .filter(Boolean);
+  if (env.AI_PROVIDER !== 'groq') return configured.length > 0 ? configured : [env.AI_MODEL];
+  const pool = configured.length > 0 ? configured : [env.AI_MODEL, ...GROQ_MODEL_POOL];
+  return [...new Set(pool.filter(Boolean))];
+}
+
+const PER_MODEL_LIMIT = {
+  requestsPerDay: Number(process.env.AI_MODEL_RPD_LIMIT ?? 1000),
+  tokensPerDay: Number(process.env.AI_MODEL_TPD_LIMIT ?? 200_000),
+  tokensPerMinute: Number(process.env.AI_MODEL_TPM_LIMIT ?? 8_000),
+};
+
+interface ModelUsage {
+  requests: number;
+  tokens: number;
+  minuteTokens: Array<{ at: number; tokens: number }>;
+  exhaustedDay: string | null;
+}
+
+const modelUsage = new Map<string, ModelUsage>();
+let rotationCursor = 0;
+
+function modelState(model: string): ModelUsage {
+  let state = modelUsage.get(model);
+  if (!state) {
+    state = { requests: 0, tokens: 0, minuteTokens: [], exhaustedDay: null };
+    modelUsage.set(model, state);
+  }
+  if (state.exhaustedDay && state.exhaustedDay !== today()) {
+    state.exhaustedDay = null;
+    state.requests = 0;
+    state.tokens = 0;
+    state.minuteTokens = [];
+  }
+  return state;
+}
+
+function modelMinuteTokens(state: ModelUsage): number {
+  const cutoff = Date.now() - 60_000;
+  state.minuteTokens = state.minuteTokens.filter((entry) => entry.at >= cutoff);
+  return state.minuteTokens.reduce((sum, entry) => sum + entry.tokens, 0);
+}
+
+function modelHasRoom(model: string, estimate: number): boolean {
+  const state = modelState(model);
+  if (state.exhaustedDay) return false;
+  return (
+    state.requests + 1 <= PER_MODEL_LIMIT.requestsPerDay &&
+    state.tokens + estimate <= PER_MODEL_LIMIT.tokensPerDay &&
+    modelMinuteTokens(state) + estimate <= PER_MODEL_LIMIT.tokensPerMinute
+  );
+}
+
+/**
+ * The learner's own turn goes to the strongest model in the pool. Background work
+ * rotates, so one model running dry never decides whether a learner gets help.
+ */
+function pickModel(estimate: number, interactive: boolean): string {
+  const pool = modelPool();
+  const offset = rotationCursor % Math.max(1, pool.length);
+  const order = interactive ? pool : [...pool.slice(offset), ...pool.slice(0, offset)];
+  for (const model of order) {
+    if (modelHasRoom(model, estimate)) return model;
+  }
+  throw new AppError(AI_BUSY_MESSAGE, 503);
+}
+
+function recordModelUsage(model: string, estimate: number): void {
+  const state = modelState(model);
+  state.requests += 1;
+  state.tokens += estimate;
+  state.minuteTokens.push({ at: Date.now(), tokens: estimate });
+  rotationCursor += 1;
+}
+
+function isRateLimitError(error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status;
+  const text = error instanceof Error ? error.message : String(error);
+  return status === 429 || /rate limit|too many requests|quota exceeded|429/i.test(text);
+}
+
+const poolSize = Math.max(1, modelPool().length);
+
 const BUDGET = {
-  requestsPerDay: Number(process.env.AI_RPD_LIMIT ?? 950),
-  tokensPerDay: Number(process.env.AI_TPD_LIMIT ?? 190_000),
-  tokensPerMinute: Number(process.env.AI_TPM_LIMIT ?? 7_000),
+  requestsPerDay: Number(process.env.AI_RPD_LIMIT ?? 950 * poolSize),
+  tokensPerDay: Number(process.env.AI_TPD_LIMIT ?? 190_000 * poolSize),
+  tokensPerMinute: Number(process.env.AI_TPM_LIMIT ?? 7_000 * poolSize),
 };
 
 /**
@@ -167,8 +262,9 @@ function reserveBudget(messages: AiMessage[], maxTokens: number, interactive: bo
   }
 }
 
-function recordUsage(messages: AiMessage[], maxTokens: number): void {
+function recordUsage(messages: AiMessage[], maxTokens: number, model: string): void {
   const estimate = estimateTokens(messages, maxTokens);
+  recordModelUsage(model, estimate);
   usage.requests += 1;
   usage.tokens += estimate;
   usage.minuteTokens.push({ at: Date.now(), tokens: estimate });
@@ -241,47 +337,59 @@ async function callProvider(
 }
 
 /**
- * Primary model first. If the provider says the model does not exist on the plan,
- * the secondary model takes over immediately and the dead one is skipped from then on.
+ * Tries the chosen model first, then the rest of the pool. A model that is gone
+ * from the plan, or that has spent its own daily budget, is skipped and the next
+ * one takes over, so one model's limit never turns into a learner-facing failure.
  */
-async function callWithModelFallback(
+async function callWithRotation(
   messages: AiMessage[],
   temperature: number,
   maxTokens: number,
+  startModel: string,
 ): Promise<string> {
-  const primary = deadModel === env.AI_MODEL ? env.AI_MODEL_FALLBACK : env.AI_MODEL;
-  const order = primary === env.AI_MODEL ? [env.AI_MODEL, env.AI_MODEL_FALLBACK] : [primary, env.AI_MODEL];
+  const pool = modelPool();
+  const start = Math.max(0, pool.indexOf(startModel));
+  const order = [...pool.slice(start), ...pool.slice(0, start)];
 
   let lastError: unknown = null;
   for (const model of order) {
+    const state = modelState(model);
+    if (state.exhaustedDay) continue;
     try {
       return await callProvider(messages, temperature, maxTokens, model);
     } catch (error) {
       lastError = error;
       if (isModelError(error)) {
-        console.warn(`[ai] model ${model} is not available on this plan; switching to the other model`);
+        console.warn(`[ai] model ${model} is not available on this plan; skipping it`);
         deadModel = model;
+        continue;
+      }
+      if (isRateLimitError(error)) {
+        state.exhaustedDay = today();
+        console.warn(`[ai] ${model} has no free capacity left today; moving to the next model`);
         continue;
       }
       throw error;
     }
   }
-  throw lastError ?? new Error('No AI model answered');
+  throw lastError ?? new AppError(AI_BUSY_MESSAGE, 503);
 }
 
 async function completeWithRetry(
   messages: AiMessage[],
   temperature: number,
   maxTokens: number,
+  startModel: string,
 ): Promise<string> {
   try {
-    return await callWithModelFallback(messages, temperature, maxTokens);
+    return await callWithRotation(messages, temperature, maxTokens, startModel);
   } catch (firstError) {
     const reason = firstError instanceof Error ? firstError.message : String(firstError);
     if (firstError instanceof AppError && /busy/i.test(firstError.message)) throw firstError;
     console.warn(`[ai] attempt 1 failed (${reason}); retrying once`);
     try {
-      return await callWithModelFallback(messages, temperature, maxTokens);
+      const estimate = estimateTokens(messages, maxTokens);
+      return await callWithRotation(messages, temperature, maxTokens, pickModel(estimate, true));
     } catch (secondError) {
       const secondReason = secondError instanceof Error ? secondError.message : String(secondError);
       throw new AppError(`AI request failed: ${secondReason}`, 502);
@@ -310,8 +418,9 @@ export async function chatComplete(
     usage.lastInteractiveAt = Date.now();
   }
   reserveBudget(messages, maxTokens, options.interactive !== false);
-  recordUsage(messages, maxTokens);
-  return completeWithRetry(messages, temperature, maxTokens);
+  const model = pickModel(estimateTokens(messages, maxTokens), options.interactive !== false);
+  recordUsage(messages, maxTokens, model);
+  return completeWithRetry(messages, temperature, maxTokens, model);
 }
 
 export function parseJsonResponse<T>(raw: string): T {
@@ -346,8 +455,26 @@ export async function chatJSON<T>(messages: AiMessage[], options: AiOptions & { 
   }
 }
 
-export function aiBudgetSnapshot(): { requests: number; tokens: number; minuteTokens: number } {
-  return { requests: usage.requests, tokens: usage.tokens, minuteTokens: minuteTokens() };
+export function aiBudgetSnapshot(): {
+  requests: number;
+  tokens: number;
+  minuteTokens: number;
+  models: Array<{ model: string; requests: number; tokens: number; exhausted: boolean }>;
+} {
+  return {
+    requests: usage.requests,
+    tokens: usage.tokens,
+    minuteTokens: minuteTokens(),
+    models: modelPool().map((model) => {
+      const state = modelState(model);
+      return {
+        model,
+        requests: state.requests,
+        tokens: state.tokens,
+        exhausted: Boolean(state.exhaustedDay),
+      };
+    }),
+  };
 }
 
 export { aiConfigured };
