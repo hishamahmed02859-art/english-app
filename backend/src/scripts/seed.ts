@@ -242,11 +242,11 @@ async function main(): Promise<void> {
   for (const chapter of VIDEO_LEVEL_CHAPTERS) {
     await query(
       `INSERT INTO videos (youtube_id, url, title, level_id, notes)
-       SELECT $1, $2, $3, l.id, $4
+       SELECT $1::text, $2::text, $3::text, l.id, $4::text
          FROM levels l
-        WHERE l.code = $5
+        WHERE l.code = $5::text
           AND NOT EXISTS (
-            SELECT 1 FROM videos v WHERE v.youtube_id = $1 AND v.level_id = l.id
+            SELECT 1 FROM videos v WHERE v.youtube_id = $1::text AND v.level_id = l.id
           )`,
       [
         COURSE_VIDEO_ID,
