@@ -39,6 +39,24 @@ function isFresh(set: QuestionSet | null): set is QuestionSet {
   return Date.now() - set.createdAt < ttl;
 }
 
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function shuffleOptions(question: PlacementQuestion): PlacementQuestion {
+  const order = shuffle(question.options.map((_option, index) => index));
+  return {
+    ...question,
+    options: order.map((index) => question.options[index]),
+    correctIndex: order.indexOf(question.correctIndex),
+  };
+}
+
 function normalise(questions: Array<Omit<PlacementQuestion, 'id'>>): PlacementQuestion[] {
   return questions.map((question, index) => ({ ...question, id: `q${index + 1}` }));
 }
@@ -83,7 +101,9 @@ async function buildQuestionSet(): Promise<QuestionSet> {
 
   if (!aiConfigured) console.warn('[placement] AI is not configured; using the built-in question bank');
   return {
-    questions: normalise(PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest)),
+    questions: normalise(
+      shuffle(PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest)).map(shuffleOptions),
+    ),
     source: 'fallback',
     createdAt: Date.now(),
   };
