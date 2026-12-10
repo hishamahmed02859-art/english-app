@@ -40,12 +40,38 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * batch never sits on one long HTTP call, and stops before the shared free-tier
  * allowance is spent.
  */
+const running = new Set<string>();
+
+export function isGenerating(levelCode: string): boolean {
+  return running.has(levelCode.toUpperCase());
+}
+
 export async function generateLevelLessons(
   levelCode: string,
   count: number,
   gapMs: number,
 ): Promise<GenerationSummary> {
   const level = levelCode.toUpperCase();
+  if (running.has(level)) {
+    return {
+      level,
+      generated: 0,
+      remaining: 0,
+      stoppedReason: 'A generation run for this level is already in progress',
+      titles: [],
+      errors: [],
+      budget: aiBudgetSnapshot(),
+    };
+  }
+  running.add(level);
+  try {
+    return await runGeneration(level, count, gapMs);
+  } finally {
+    running.delete(level);
+  }
+}
+
+async function runGeneration(level: string, count: number, gapMs: number): Promise<GenerationSummary> {
   const planned = PLAN[level] ?? [];
   const budgetStart = aiBudgetSnapshot();
   const summary: GenerationSummary = {

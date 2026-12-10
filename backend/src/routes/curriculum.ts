@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
-import { generateLevelLessons } from '../services/curriculumGeneration';
+import { generateLevelLessons, isGenerating } from '../services/curriculumGeneration';
 import { AppError, asyncHandler, ok } from '../utils/http';
 
 export const curriculumRouter = Router();
@@ -26,7 +26,8 @@ function allowed(header: string): boolean {
 const bodySchema = z.object({
   level: z.string().trim().min(2).max(2),
   count: z.coerce.number().int().min(1).max(5).default(3),
-  gapMs: z.coerce.number().int().min(0).max(60000).default(8000),
+  gapMs: z.coerce.number().int().min(0).max(60000).default(4000),
+  background: z.coerce.boolean().optional().default(false),
 });
 
 /**
@@ -41,6 +42,15 @@ curriculumRouter.post(
       throw new AppError('Not allowed', 403);
     }
     const body = bodySchema.parse(req.body);
+    if (body.background) {
+      if (isGenerating(body.level)) {
+        return ok(res, { started: false, reason: 'A run for this level is already going' }, 202);
+      }
+      void generateLevelLessons(body.level, body.count, body.gapMs).catch((error) => {
+        console.warn('[curriculum] background run failed', error);
+      });
+      return ok(res, { started: true, level: body.level.toUpperCase(), count: body.count }, 202);
+    }
     const summary = await generateLevelLessons(body.level, body.count, body.gapMs);
     return ok(res, summary);
   }),
