@@ -509,5 +509,104 @@
     "deleteBody": "Deleting your account removes it for good: your lesson progress, exam results, vocabulary, daily tasks and your tutor chat history. This cannot be undone.",
     "deleteWord": "Type DELETE to confirm",
     "deleteButton": "Delete my account for good"
+  },
+  "landing": {
+    "brand": "English from Zero",
+    "brandSub": "A balanced curriculum from A0 to C1",
+    "login": "Log in",
+    "register": "Create account",
+    "heroTitle": "Learn English from zero to C1, explained in Arabic, one small step a day",
+    "heroBody": "A full curriculum for Arabic speakers: a short lesson you hear and read, exercises on what you just learned, and a conversation where the mic answers you and corrects you. Every level carries listening, reading, speaking and writing, ordered by CEFR from A0 to C1.",
+    "heroCta": "Create an account and start",
+    "heroSecond": "I have an account",
+    "heroNote": "Completely free. No card, no subscription.",
+    "whoTitle": "Who is this for?",
+    "who1Title": "Accounting and business graduates",
+    "who1Body": "Work vocabulary, auditing, reports, and the terms that come up in a CV and an interview.",
+    "who2Title": "Excel and business work",
+    "who2Body": "Meetings, emails and daily tasks, in the English people actually write at work.",
+    "who3Title": "Anyone starting from zero",
+    "who3Body": "If you cannot read a sentence yet, the start is letters, sounds and the first 300 words, at a slow speed you can follow.",
+    "levelsTitle": "The level map",
+    "levelsNote": "Each level is short standalone lessons, and all four skills appear in every level.",
+    "lessonCount": "{{count}} lessons",
+    "skillsNote": "Listening, reading, speaking and writing in every level",
+    "howTitle": "How it works",
+    "how1Title": "Placement test",
+    "how1Body": "20 items: 10 multiple choice, 5 you answer by talking into the mic, and 5 where you hear a sentence and type it. The result places you from A0 to C1.",
+    "how2Title": "A short lesson at a slow speed",
+    "how2Body": "Every English block has a play button, and the speed goes from 0.65x up to normal.",
+    "how3Title": "Exercises and conversation",
+    "how3Body": "Exercises on the lesson, and a conversation that works like a call: you talk, it answers, it corrects you, and every mistake is explained.",
+    "endTitle": "Start at your level today",
+    "endBody": "Sign up with an email, take the placement test, and take your first lesson the same day.",
+    "voiceNote": "Voice runs on your own device: the microphone and the speech are the browser, and no audio is uploaded.",
+    "freeNote": "The app is free and the server is free too, so the first open after a quiet spell can take a few seconds.",
+    "about": "About",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Feedback or a problem",
+    "level": {
+      "a0": {
+        "title": "From zero",
+        "body": "Letters and sounds, the first 300 words, and short sentences about yourself."
+      },
+      "a1": {
+        "title": "Beginner",
+        "body": "Simple tenses, introducing yourself, and everyday life."
+      },
+      "a2": {
+        "title": "Pre-intermediate",
+        "body": "Past and future, travel and shopping, and describing things."
+      },
+      "b1": {
+        "title": "Intermediate",
+        "body": "Opinions and reasons, longer conversations, and longer texts."
+      },
+      "b2": {
+        "title": "Upper-intermediate",
+        "body": "Work and meetings, more precise wording, and academic vocabulary."
+      },
+      "c1": {
+        "title": "Advanced",
+        "body": "Nuance, formal writing, and argument."
+      }
+    }
+  },
+  "legal": {
+    "back": "Back",
+    "contact": "If you have a question or a problem with your account, send it from the feedback page inside the app once you are signed in, and the reply comes to the same email.",
+    "about": {
+      "title": "About",
+      "intro": "English from Zero is a free app for Arabic speakers who are starting English from zero or who are stuck at one level.",
+      "items": [
+        "The method explains in Arabic first, and the vocabulary is chosen and ordered by CEFR (from Oxford 3000 and Oxford 5000), A0 to C1.",
+        "Every level has short lessons, and every lesson carries listening, reading, speaking and writing, so no skill is left behind.",
+        "Explanation and correction are in Arabic, practice is in English, and every wrong answer is explained.",
+        "The app is completely free, runs on free services, has no ads, and does not sell data."
+      ]
+    },
+    "privacy": {
+      "title": "Privacy",
+      "intro": "What we store and what we do not, plainly:",
+      "items": [
+        "We store: your name, email, hashed password, lesson progress, placement result, and your conversation and exercise messages.",
+        "We do not store: card details. There are no ads and no data is sold.",
+        "Voice: speech recognition and speech output run on your device. What reaches the server is only the text, exactly as if you had typed it.",
+        "AI: lesson text and your answer go to the provider (Groq or Cloudflare) to generate the explanation and correction, on free tiers with no-training terms.",
+        "To delete your account and everything in it, send a message from the feedback page and we delete it."
+      ]
+    },
+    "terms": {
+      "title": "Terms",
+      "intro": "Short and plain:",
+      "items": [
+        "The app is free for personal use in learning English.",
+        "The placement result is guidance for your level, not a certificate.",
+        "Using the app for anything unlawful, or sending abusive content, is not allowed.",
+        "The app keeps changing, so a feature can change or stop, and we say so on the feedback page when it does.",
+        "An account used in an abusive or excessively automated way can be stopped."
+      ]
+    }
   }
 }
