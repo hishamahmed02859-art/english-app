@@ -21,7 +21,7 @@ export interface LevelView {
 
 export function levelOrder(code: CefrLevel): number {
   const index = CEFR_ORDER.indexOf(code);
-  // A code outside the ladder (C2, which the programme no longer has) sorts last.
+  // A code outside the ladder sorts last rather than breaking the lock maths.
   return index === -1 ? 99 : index + 1;
 }
 
@@ -32,7 +32,7 @@ export function levelOrder(code: CefrLevel): number {
  */
 export async function buildCurriculumView(user: UserRow): Promise<LevelView[]> {
   const [levelsResult, lessonsResult, progressResult] = await Promise.all([
-    query<LevelRow>('SELECT * FROM levels WHERE code <> \'C2\' ORDER BY "order" ASC'),
+    query<LevelRow>('SELECT * FROM levels ORDER BY "order" ASC'),
     query<LessonRow>('SELECT * FROM lessons ORDER BY level_id ASC, "order" ASC'),
     query<{ lesson_id: number; status: LessonStatus; score: number }>(
       'SELECT lesson_id, status, score FROM user_lesson_progress WHERE user_id = $1',
