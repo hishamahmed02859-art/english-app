@@ -69,23 +69,23 @@ function offlineTasks(lesson: CompletedLesson | null): Array<{
   descriptionEn: string;
   relatedLessonId: number | null;
 }> {
-  const titleAr = lesson ? `«${lesson.title_ar}»` : 'درسك الأخير';
-  const titleEn = lesson ? `"${lesson.title_en}"` : 'your last lesson';
   const relatedLessonId = lesson?.id ?? null;
+  const ar = lesson ? `درس «${lesson.title_ar}»` : 'درسك الأخير';
+  const en = lesson ? `the "${lesson.title_en}" lesson` : 'your last lesson';
   return [
     {
-      descriptionAr: `راجع ${titleAr} واكتب 3 جمل جديدة بنفس القاعدة.`,
-      descriptionEn: `Review ${titleEn} and write three new sentences with the same rule.`,
+      descriptionAr: `راجع ${ar} واكتب 3 جمل جديدة بنفس القاعدة.`,
+      descriptionEn: `Review ${en} and write three new sentences with the same rule.`,
       relatedLessonId,
     },
     {
-      descriptionAr: `اسمع جزء ${titleAr} في الفيديو وردّده بصوت عالي 3 مرات.`,
-      descriptionEn: `Listen to the ${titleEn} segment in the video and repeat it out loud three times.`,
+      descriptionAr: `اسمع ${ar} في الفيديو وردّده بصوت عالي 3 مرات.`,
+      descriptionEn: `Listen to ${en} in the video and repeat it out loud three times.`,
       relatedLessonId,
     },
     {
-      descriptionAr: `أضف 5 كلمات جديدة من ${titleAr} لبنك مفرداتك.`,
-      descriptionEn: `Add five new words from ${titleEn} to your vocabulary bank.`,
+      descriptionAr: `أضف 5 كلمات جديدة من ${ar} لبنك مفرداتك.`,
+      descriptionEn: `Add five new words from ${en} to your vocabulary bank.`,
       relatedLessonId,
     },
   ];
