@@ -10,6 +10,7 @@ import {
   LogOut,
   MessagesSquare,
   Sparkles,
+  Settings,
   Star,
   UserRound,
 } from 'lucide-react';
@@ -31,6 +32,10 @@ export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
+  const items = user?.isAdmin
+    ? [...navItems, { to: '/admin', key: 'nav.admin', icon: Settings }]
+    : navItems;
+
   const toggleLanguage = () => {
     void i18n.changeLanguage(i18n.language === 'ar' ? 'en' : 'ar');
   };
@@ -50,7 +55,7 @@ export function Layout() {
           </div>
 
           <nav className="hidden items-center gap-1 md:flex">
-            {navItems.map((item) => (
+            {items.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -103,7 +108,7 @@ export function Layout() {
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white md:hidden">
         <div className="flex items-center justify-around px-1 py-1.5">
-          {navItems.slice(0, 5).map((item) => (
+          {items.slice(0, 5).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

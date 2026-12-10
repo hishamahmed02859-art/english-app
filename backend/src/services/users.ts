@@ -1,4 +1,5 @@
 import { query } from '../config/db';
+import { isAdminEmail } from '../middleware/admin';
 import { PublicUser, UserRow } from '../types/models';
 
 export function toPublicUser(row: UserRow): PublicUser {
@@ -13,6 +14,7 @@ export function toPublicUser(row: UserRow): PublicUser {
     streakDays: row.streak_days,
     lastActive: row.last_active,
     createdAt: new Date(row.created_at).toISOString(),
+    isAdmin: isAdminEmail(row.email),
   };
 }
 

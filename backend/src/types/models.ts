@@ -27,6 +27,7 @@ export interface PublicUser {
   streakDays: number;
   lastActive: string | null;
   createdAt: string;
+  isAdmin: boolean;
 }
 
 export interface LevelRow {

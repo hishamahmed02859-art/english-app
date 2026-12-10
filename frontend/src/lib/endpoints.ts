@@ -1,5 +1,7 @@
-import { getData, patchData, postData } from './api';
+import { deleteData, getData, patchData, postData } from './api';
 import type {
+  AdminLessonResult,
+  AdminVideo,
   ChatMessage,
   DailyTask,
   LessonDetail,
@@ -124,4 +126,27 @@ export const vocabularyApi = {
 export const dailyTasksApi = {
   today: () => getData<DailyTask[]>('/daily-tasks/today'),
   complete: (id: number) => postData<DailyTask>(`/daily-tasks/${id}/complete`),
+};
+
+export const adminApi = {
+  status: () => getData<{ admin: boolean; aiConfigured: boolean; videos: number }>('/admin/status'),
+  videos: () => getData<AdminVideo[]>('/admin/videos'),
+  addVideo: (body: { url: string; title?: string; levelCode?: string; notes?: string }) =>
+    postData<AdminVideo>('/admin/videos', body),
+  removeVideo: (id: number) => deleteData<{ deleted: boolean }>(`/admin/videos/${id}`),
+  createLesson: (body: {
+    levelCode: string;
+    titleAr?: string;
+    titleEn?: string;
+    videoId?: string;
+    startSec?: number;
+    endSec?: number;
+    generate?: boolean;
+    contentAr?: string;
+    contentEn?: string;
+    taskPromptAr?: string;
+    taskPromptEn?: string;
+    taskType?: 'writing' | 'speaking' | 'quiz';
+  }) => postData<AdminLessonResult>('/admin/lessons', body),
+  removeLesson: (id: number) => deleteData<{ deleted: boolean }>(`/admin/lessons/${id}`),
 };

@@ -65,7 +65,7 @@ async function buildOverrides(): Promise<Map<string, LessonOverride>> {
             systemMessage(LESSON_CONTENT_AGENT(lesson.titleAr, lesson.titleEn, chunk.text)),
             userMessage('اكتب الدرس الآن بالشكل المطلوب.'),
           ],
-          { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER },
+          { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 1400 },
         );
         const parsed = aiLessonSchema.parse(payload);
         overrides.set(`${level.code}:${lesson.titleEn}`, {
@@ -142,7 +142,8 @@ async function main(): Promise<void> {
         await query(
           `UPDATE lessons
               SET title_ar = $2, title_en = $3, content_ar = $4, content_en = $5,
-                  video_id = $6, video_start_sec = $7, video_end_sec = $8, is_locked = $9
+                  video_id = $6, video_start_sec = $7, video_end_sec = $8, is_locked = $9,
+                  source = 'seed'
             WHERE id = $1`,
           [
             lessonId,
@@ -159,8 +160,8 @@ async function main(): Promise<void> {
       } else {
         const inserted = await query<{ id: number }>(
           `INSERT INTO lessons
-            (level_id, title_ar, title_en, content_ar, content_en, video_id, video_start_sec, video_end_sec, "order", is_locked)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+            (level_id, title_ar, title_en, content_ar, content_en, video_id, video_start_sec, video_end_sec, "order", is_locked, source)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'seed')
            RETURNING id`,
           [
             levelId,
@@ -233,8 +234,24 @@ async function main(): Promise<void> {
     `[seed] wrote ${lessonCount} lessons and ${taskCount} tasks; database now has ${summary.levels} levels, ${summary.lessons} lessons, ${summary.tasks} tasks`,
   );
 
-  if (summary.lessons < 36) {
-    throw new Error(`Seed finished with only ${summary.lessons} lessons; expected at least 36`);
+  // A level may hold any number of lessons: drop only the shipped lessons that are now
+  // beyond the end of the curriculum, and never touch the ones the owner added himself.
+  for (const level of CURRICULUM) {
+    await query(
+      `DELETE FROM lessons
+        WHERE source = 'seed'
+          AND level_id = (SELECT id FROM levels WHERE code = $1)
+          AND "order" > $2`,
+      [level.code, level.lessons.length],
+    );
+  }
+
+  const emptyLevels = await query<{ code: string }>(
+    `SELECT l.code FROM levels l
+      WHERE NOT EXISTS (SELECT 1 FROM lessons ls WHERE ls.level_id = l.id)`,
+  );
+  if (emptyLevels.rows.length > 0) {
+    throw new Error(`Seed left these levels without lessons: ${emptyLevels.rows.map((r) => r.code).join(', ')}`);
   }
 }
 

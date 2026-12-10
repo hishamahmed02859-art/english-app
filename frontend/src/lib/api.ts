@@ -55,6 +55,14 @@ export async function patchData<T>(url: string, body?: unknown): Promise<T> {
   return response.data.data;
 }
 
+export async function deleteData<T>(url: string): Promise<T> {
+  const response = await api.delete<Envelope<T>>(url);
+  if (!response.data.success || response.data.data === undefined) {
+    throw new Error(response.data.error ?? 'Request failed');
+  }
+  return response.data.data;
+}
+
 export function apiErrorMessage(error: unknown): string {
   const axiosError = error as AxiosError<{ error?: string }>;
   const serverMessage = axiosError?.response?.data?.error;

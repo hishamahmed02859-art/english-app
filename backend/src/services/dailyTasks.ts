@@ -75,7 +75,7 @@ export async function generateDailyTasksForActiveUsers(): Promise<DailyTaskRunRe
           systemMessage(DAILY_TASKS_AGENT(user.current_level, lastLessonLabel)),
           userMessage('ولّد المهام اليومية الآن.'),
         ],
-        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER },
+        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 1400 },
       );
       const parsed = payloadSchema.parse(payload);
 

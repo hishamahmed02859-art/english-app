@@ -14,9 +14,11 @@ const envSchema = z.object({
   GROQ_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_BASE_URL: z.string().min(1).default('https://api.openai.com/v1'),
-  AI_MODEL: z.string().min(1).default('llama-3.3-70b-versatile'),
+  AI_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
+  AI_MODEL_FALLBACK: z.string().min(1).default('qwen/qwen3.8-27b'),
   YOUTUBE_VIDEO_ID: z.string().min(1).default('nSrjNHK6slw'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+  ADMIN_EMAILS: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -38,6 +40,11 @@ export const env = {
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0),
 };
+
+export const adminEmails = (raw.ADMIN_EMAILS ?? '')
+  .split(',')
+  .map((entry) => entry.trim().toLowerCase())
+  .filter((entry) => entry.length > 0);
 
 export const aiConfigured =
   raw.AI_PROVIDER === 'groq' ? Boolean(raw.GROQ_API_KEY) : Boolean(raw.OPENAI_API_KEY);

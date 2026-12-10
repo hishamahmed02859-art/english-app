@@ -1,0 +1,860 @@
+{
+ "A1": [
+  {
+   "order": 1,
+   "titleAr": "الحروف والأصوات",
+   "titleEn": "Alphabet and sounds",
+   "focus": "صوتيات"
+  },
+  {
+   "order": 2,
+   "titleAr": "التحيات والتعريف بالنفس",
+   "titleEn": "Greetings and introducing yourself",
+   "focus": "تحدث"
+  },
+  {
+   "order": 3,
+   "titleAr": "الضمائر وفعل to be",
+   "titleEn": "Pronouns and the verb to be",
+   "focus": "قواعد"
+  },
+  {
+   "order": 4,
+   "titleAr": "الأرقام والألوان",
+   "titleEn": "Numbers and colours",
+   "focus": "مفردات"
+  },
+  {
+   "order": 5,
+   "titleAr": "a / an / the: أدوات التعريف والتنكير",
+   "titleEn": "Articles: a, an, the",
+   "focus": "قواعد"
+  },
+  {
+   "order": 6,
+   "titleAr": "المفرد والجمع",
+   "titleEn": "Singular and plural nouns",
+   "focus": "قواعد"
+  },
+  {
+   "order": 7,
+   "titleAr": "this / that / these / those",
+   "titleEn": "This, that, these, those",
+   "focus": "قواعد"
+  },
+  {
+   "order": 8,
+   "titleAr": "There is / There are",
+   "titleEn": "There is and there are",
+   "focus": "قواعد"
+  },
+  {
+   "order": 9,
+   "titleAr": "الأيام والشهور والوقت",
+   "titleEn": "Days, months and telling the time",
+   "focus": "مفردات"
+  },
+  {
+   "order": 10,
+   "titleAr": "الاستماع: أسماء وأرقام وأيام أعرفها",
+   "titleEn": "Listening: names, numbers and days I know",
+   "focus": "استماع"
+  },
+  {
+   "order": 11,
+   "titleAr": "المضارع البسيط: I work, he works",
+   "titleEn": "Present simple: I work, he works",
+   "focus": "قواعد"
+  },
+  {
+   "order": 12,
+   "titleAr": "النفي والسؤال في المضارع البسيط",
+   "titleEn": "Present simple negatives and questions",
+   "focus": "قواعد"
+  },
+  {
+   "order": 13,
+   "titleAr": "حروف الجر المكانية",
+   "titleEn": "Prepositions of place",
+   "focus": "قواعد"
+  },
+  {
+   "order": 14,
+   "titleAr": "العائلة والبيت",
+   "titleEn": "Family and home",
+   "focus": "مفردات"
+  },
+  {
+   "order": 15,
+   "titleAr": "الملكية: my, your, 's",
+   "titleEn": "Possessives: my, your, 's",
+   "focus": "قواعد"
+  },
+  {
+   "order": 16,
+   "titleAr": "الأكل والشرب: some / any",
+   "titleEn": "Food and drink: some and any",
+   "focus": "مفردات"
+  },
+  {
+   "order": 17,
+   "titleAr": "like / love / hate + -ing",
+   "titleEn": "Like, love, hate + -ing",
+   "focus": "قواعد"
+  },
+  {
+   "order": 18,
+   "titleAr": "القراءة: جمل قصيرة عن الأكل واليوم",
+   "titleEn": "Reading: short sentences about food and my day",
+   "focus": "قراءة"
+  },
+  {
+   "order": 19,
+   "titleAr": "القدرة: can / can't",
+   "titleEn": "Ability: can and can't",
+   "focus": "قواعد"
+  },
+  {
+   "order": 20,
+   "titleAr": "الأمر والتعليمات",
+   "titleEn": "Imperatives and instructions",
+   "focus": "قواعد"
+  },
+  {
+   "order": 21,
+   "titleAr": "المضارع المستمر",
+   "titleEn": "Present continuous",
+   "focus": "قواعد"
+  },
+  {
+   "order": 22,
+   "titleAr": "البسيط مقابل المستمر",
+   "titleEn": "Present simple vs present continuous",
+   "focus": "قواعد"
+  },
+  {
+   "order": 23,
+   "titleAr": "التسوق: How much / How many",
+   "titleEn": "Shopping: how much and how many",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 24,
+   "titleAr": "الماضي البسيط: was / were",
+   "titleEn": "Past simple: was and were",
+   "focus": "قواعد"
+  },
+  {
+   "order": 25,
+   "titleAr": "الماضي البسيط المنتظم",
+   "titleEn": "Past simple: regular verbs",
+   "focus": "قواعد"
+  },
+  {
+   "order": 26,
+   "titleAr": "الكتابة: ثلاث جمل عن نفسي",
+   "titleEn": "Writing: three sentences about myself",
+   "focus": "كتابة"
+  },
+  {
+   "order": 27,
+   "titleAr": "مراجعة A1: أتكلم عن نفسي ويومي",
+   "titleEn": "A1 review: talking about myself and my day",
+   "focus": "مراجعة"
+  }
+ ],
+ "A2": [
+  {
+   "order": 1,
+   "titleAr": "الماضي البسيط غير المنتظم",
+   "titleEn": "Past simple: irregular verbs",
+   "focus": "قواعد"
+  },
+  {
+   "order": 2,
+   "titleAr": "النفي والسؤال في الماضي",
+   "titleEn": "Past simple negatives and questions",
+   "focus": "قواعد"
+  },
+  {
+   "order": 3,
+   "titleAr": "الماضي المستمر",
+   "titleEn": "Past continuous",
+   "focus": "قواعد"
+  },
+  {
+   "order": 4,
+   "titleAr": "المستقبل: be going to",
+   "titleEn": "Future: be going to",
+   "focus": "قواعد"
+  },
+  {
+   "order": 5,
+   "titleAr": "المستقبل: will",
+   "titleEn": "Future: will",
+   "focus": "قواعد"
+  },
+  {
+   "order": 6,
+   "titleAr": "الاستماع: محادثة قصيرة عن خطة",
+   "titleEn": "Listening: a short conversation about a plan",
+   "focus": "استماع"
+  },
+  {
+   "order": 7,
+   "titleAr": "المضارع التام 1: ever / never",
+   "titleEn": "Present perfect 1: ever and never",
+   "focus": "قواعد"
+  },
+  {
+   "order": 8,
+   "titleAr": "for / since مع المضارع التام",
+   "titleEn": "For and since with the present perfect",
+   "focus": "قواعد"
+  },
+  {
+   "order": 9,
+   "titleAr": "المقارنة والتفضيل",
+   "titleEn": "Comparatives and superlatives",
+   "focus": "قواعد"
+  },
+  {
+   "order": 10,
+   "titleAr": "as ... as / too / enough",
+   "titleEn": "As ... as, too and enough",
+   "focus": "قواعد"
+  },
+  {
+   "order": 11,
+   "titleAr": "النصيحة: should / shouldn't",
+   "titleEn": "Advice: should and shouldn't",
+   "focus": "قواعد"
+  },
+  {
+   "order": 12,
+   "titleAr": "الإلزام: have to / must",
+   "titleEn": "Obligation: have to and must",
+   "focus": "قواعد"
+  },
+  {
+   "order": 13,
+   "titleAr": "الاحتمال: may / might",
+   "titleEn": "Possibility: may and might",
+   "focus": "قواعد"
+  },
+  {
+   "order": 14,
+   "titleAr": "القراءة: نص قصير فيه نصيحة",
+   "titleEn": "Reading: a short text with advice",
+   "focus": "قراءة"
+  },
+  {
+   "order": 15,
+   "titleAr": "أفعال مركبة أساسية",
+   "titleEn": "Basic phrasal verbs",
+   "focus": "مفردات"
+  },
+  {
+   "order": 16,
+   "titleAr": "الظروف: التكرار والطريقة",
+   "titleEn": "Adverbs of frequency and manner",
+   "focus": "قواعد"
+  },
+  {
+   "order": 17,
+   "titleAr": "حروف الجر الزمنية والمكانية",
+   "titleEn": "Prepositions of time and place",
+   "focus": "قواعد"
+  },
+  {
+   "order": 18,
+   "titleAr": "used to للعادات القديمة",
+   "titleEn": "Used to for past habits",
+   "focus": "قواعد"
+  },
+  {
+   "order": 19,
+   "titleAr": "too / either / so / neither",
+   "titleEn": "Too, either, so and neither",
+   "focus": "قواعد"
+  },
+  {
+   "order": 20,
+   "titleAr": "المصدر مقابل -ing بعد الأفعال",
+   "titleEn": "Infinitive vs -ing after verbs",
+   "focus": "قواعد"
+  },
+  {
+   "order": 21,
+   "titleAr": "السؤال المهذب غير المباشر",
+   "titleEn": "Polite indirect questions",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 22,
+   "titleAr": "نطق النهايات -ed و -s",
+   "titleEn": "Pronouncing -ed and -s endings",
+   "focus": "صوتيات"
+  },
+  {
+   "order": 23,
+   "titleAr": "السفر والمطار",
+   "titleEn": "Travel and the airport",
+   "focus": "مفردات"
+  },
+  {
+   "order": 24,
+   "titleAr": "الصحة والمواعيد",
+   "titleEn": "Health and appointments",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 25,
+   "titleAr": "كتابة إيميل قصير غير رسمي",
+   "titleEn": "Writing a short informal email",
+   "focus": "كتابة"
+  },
+  {
+   "order": 26,
+   "titleAr": "مراجعة A2: مقابلة قصيرة ووصف تجربة",
+   "titleEn": "A2 review: a short interview and describing an experience",
+   "focus": "مراجعة"
+  }
+ ],
+ "B1": [
+  {
+   "order": 1,
+   "titleAr": "المضارع التام مقابل الماضي البسيط",
+   "titleEn": "Present perfect vs past simple",
+   "focus": "قواعد"
+  },
+  {
+   "order": 2,
+   "titleAr": "المضارع التام المستمر",
+   "titleEn": "Present perfect continuous",
+   "focus": "قواعد"
+  },
+  {
+   "order": 3,
+   "titleAr": "الماضي التام",
+   "titleEn": "Past perfect",
+   "focus": "قواعد"
+  },
+  {
+   "order": 4,
+   "titleAr": "used to / be used to / get used to",
+   "titleEn": "Used to, be used to, get used to",
+   "focus": "قواعد"
+  },
+  {
+   "order": 5,
+   "titleAr": "المبني للمجهول 1",
+   "titleEn": "Passive voice 1: present and past simple",
+   "focus": "قواعد"
+  },
+  {
+   "order": 6,
+   "titleAr": "المبني للمجهول 2",
+   "titleEn": "Passive voice 2: perfect and continuous",
+   "focus": "قواعد"
+  },
+  {
+   "order": 7,
+   "titleAr": "الشرط الأول والثاني",
+   "titleEn": "First and second conditionals",
+   "focus": "قواعد"
+  },
+  {
+   "order": 8,
+   "titleAr": "wish / if only",
+   "titleEn": "Wish and if only",
+   "focus": "قواعد"
+  },
+  {
+   "order": 9,
+   "titleAr": "جمل الوصل: who / which / that",
+   "titleEn": "Relative clauses: who, which, that",
+   "focus": "قواعد"
+  },
+  {
+   "order": 10,
+   "titleAr": "الكلام المنقول 1: الجمل الخبرية",
+   "titleEn": "Reported speech 1: statements",
+   "focus": "قواعد"
+  },
+  {
+   "order": 11,
+   "titleAr": "الكلام المنقول 2: الأسئلة",
+   "titleEn": "Reported speech 2: questions",
+   "focus": "قواعد"
+  },
+  {
+   "order": 12,
+   "titleAr": "المصدر مقابل -ing: أفعال متقدمة",
+   "titleEn": "Gerunds and infinitives: advanced patterns",
+   "focus": "قواعد"
+  },
+  {
+   "order": 13,
+   "titleAr": "الاستنتاج: must / can't / might be",
+   "titleEn": "Deduction: must, can't, might be",
+   "focus": "قواعد"
+  },
+  {
+   "order": 14,
+   "titleAr": "أفعال مركبة 2",
+   "titleEn": "Phrasal verbs 2",
+   "focus": "مفردات"
+  },
+  {
+   "order": 15,
+   "titleAr": "المتلازمات اللفظية: make / do / take / have",
+   "titleEn": "Collocations: make, do, take, have",
+   "focus": "مفردات"
+  },
+  {
+   "order": 16,
+   "titleAr": "السوابق واللواحق",
+   "titleEn": "Prefixes and suffixes",
+   "focus": "مفردات"
+  },
+  {
+   "order": 17,
+   "titleAr": "روابط الكلام: however / although / despite",
+   "titleEn": "Linking words: however, although, despite",
+   "focus": "كتابة"
+  },
+  {
+   "order": 18,
+   "titleAr": "الاتصال والضغط في الكلام",
+   "titleEn": "Connected speech and stress",
+   "focus": "صوتيات"
+  },
+  {
+   "order": 19,
+   "titleAr": "محادثة عمل: اجتماع وطلب توضيح",
+   "titleEn": "Work talk: a meeting and asking for clarification",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 20,
+   "titleAr": "كتابة إيميل رسمي قصير",
+   "titleEn": "Writing a short formal email",
+   "focus": "كتابة"
+  },
+  {
+   "order": 21,
+   "titleAr": "الاستماع: تسجيل قصير والأفكار الرئيسية",
+   "titleEn": "Listening: a short recording and its main ideas",
+   "focus": "استماع"
+  },
+  {
+   "order": 22,
+   "titleAr": "القراءة: مقال قصير والفكرة الرئيسية",
+   "titleEn": "Reading: a short article and the main idea",
+   "focus": "قراءة"
+  },
+  {
+   "order": 23,
+   "titleAr": "عرض تقديمي قصير",
+   "titleEn": "A short presentation",
+   "focus": "تحدث"
+  },
+  {
+   "order": 24,
+   "titleAr": "مراجعة B1: محادثة عمل وتقييم ذاتي",
+   "titleEn": "B1 review: work conversation and self-assessment",
+   "focus": "مراجعة"
+  }
+ ],
+ "B2": [
+  {
+   "order": 1,
+   "titleAr": "should have / could have",
+   "titleEn": "Perfect modals: should have, could have",
+   "focus": "قواعد"
+  },
+  {
+   "order": 2,
+   "titleAr": "الشرط الثالث والمختلط",
+   "titleEn": "Third and mixed conditionals",
+   "focus": "قواعد"
+  },
+  {
+   "order": 3,
+   "titleAr": "المجهول مع الأفعال الناقصة والماضي التام",
+   "titleEn": "Passive with modals and perfect tenses",
+   "focus": "قواعد"
+  },
+  {
+   "order": 4,
+   "titleAr": "التقديم بـ Never / Rarely",
+   "titleEn": "Inversion with never and rarely",
+   "focus": "قواعد"
+  },
+  {
+   "order": 5,
+   "titleAr": "جمل التوكيد It is ... that",
+   "titleEn": "Cleft sentences: it is ... that",
+   "focus": "قواعد"
+  },
+  {
+   "order": 6,
+   "titleAr": "جمل الوصل غير المحددة",
+   "titleEn": "Non-defining relative clauses",
+   "focus": "قواعد"
+  },
+  {
+   "order": 7,
+   "titleAr": "جمل المشاركة: -ing و -ed",
+   "titleEn": "Participle clauses",
+   "focus": "قواعد"
+  },
+  {
+   "order": 8,
+   "titleAr": "أفعال النقل المتقدمة",
+   "titleEn": "Advanced reporting verbs",
+   "focus": "قواعد"
+  },
+  {
+   "order": 9,
+   "titleAr": "المستقبل التام والمستمر",
+   "titleEn": "Future perfect and future continuous",
+   "focus": "قواعد"
+  },
+  {
+   "order": 10,
+   "titleAr": "المحددات: a great deal of / few / little",
+   "titleEn": "Quantifiers: a great deal of, few, little",
+   "focus": "قواعد"
+  },
+  {
+   "order": 11,
+   "titleAr": "أدوات التعريف: الحالات المتقدمة",
+   "titleEn": "Articles: advanced uses",
+   "focus": "قواعد"
+  },
+  {
+   "order": 12,
+   "titleAr": "حروف الجر التابعة للأفعال",
+   "titleEn": "Dependent prepositions",
+   "focus": "قواعد"
+  },
+  {
+   "order": 13,
+   "titleAr": "أفعال مركبة 3",
+   "titleEn": "Phrasal verbs 3",
+   "focus": "مفردات"
+  },
+  {
+   "order": 14,
+   "titleAr": "التعبيرات الاصطلاحية في السياق",
+   "titleEn": "Idioms in context",
+   "focus": "مفردات"
+  },
+  {
+   "order": 15,
+   "titleAr": "الرسمي وغير الرسمي",
+   "titleEn": "Formal and informal register",
+   "focus": "كتابة"
+  },
+  {
+   "order": 16,
+   "titleAr": "التماسك وبناء الفقرة",
+   "titleEn": "Cohesion and paragraph structure",
+   "focus": "كتابة"
+  },
+  {
+   "order": 17,
+   "titleAr": "الإيقاع والتنغيم للمعنى",
+   "titleEn": "Rhythm and intonation for meaning",
+   "focus": "صوتيات"
+  },
+  {
+   "order": 18,
+   "titleAr": "كتابة مقال رأي",
+   "titleEn": "Writing an opinion essay",
+   "focus": "كتابة"
+  },
+  {
+   "order": 19,
+   "titleAr": "كتابة تقرير قصير",
+   "titleEn": "Writing a short report",
+   "focus": "كتابة"
+  },
+  {
+   "order": 20,
+   "titleAr": "مقابلة عمل: الأسئلة الشائعة",
+   "titleEn": "Job interview: common questions",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 21,
+   "titleAr": "إدارة خلاف في العمل",
+   "titleEn": "Handling a disagreement at work",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 22,
+   "titleAr": "الاستماع: محاضرة قصيرة وتدوين ملاحظات",
+   "titleEn": "Listening: a short talk and note-taking",
+   "focus": "استماع"
+  },
+  {
+   "order": 23,
+   "titleAr": "القراءة: نص أكاديمي مبسط",
+   "titleEn": "Reading: a simplified academic text",
+   "focus": "قراءة"
+  },
+  {
+   "order": 24,
+   "titleAr": "مراجعة B2: عرض 3 دقائق وأسئلة",
+   "titleEn": "B2 review: a three-minute talk and questions",
+   "focus": "مراجعة"
+  }
+ ],
+ "C1": [
+  {
+   "order": 1,
+   "titleAr": "أزمنة السرد المتقدمة",
+   "titleEn": "Narrative tenses in depth",
+   "focus": "قواعد"
+  },
+  {
+   "order": 2,
+   "titleAr": "التركيبات الرسمية: It is essential that",
+   "titleEn": "Formal structures: it is essential that",
+   "focus": "قواعد"
+  },
+  {
+   "order": 3,
+   "titleAr": "المجهول غير الشخصي",
+   "titleEn": "Impersonal passive constructions",
+   "focus": "قواعد"
+  },
+  {
+   "order": 4,
+   "titleAr": "الاسمية: تحويل الأفعال إلى أسماء",
+   "titleEn": "Nominalisation",
+   "focus": "قواعد"
+  },
+  {
+   "order": 5,
+   "titleAr": "التحفظ والتخفيف في الرأي",
+   "titleEn": "Hedging and cautious language",
+   "focus": "قواعد"
+  },
+  {
+   "order": 6,
+   "titleAr": "بدائل الشرط: unless / provided that",
+   "titleEn": "Conditional alternatives: unless, provided that",
+   "focus": "قواعد"
+  },
+  {
+   "order": 7,
+   "titleAr": "التقديم المتقدم",
+   "titleEn": "Advanced inversion",
+   "focus": "قواعد"
+  },
+  {
+   "order": 8,
+   "titleAr": "الحذف والاستبدال",
+   "titleEn": "Ellipsis and substitution",
+   "focus": "قواعد"
+  },
+  {
+   "order": 9,
+   "titleAr": "روابط الحجة والمناقشة",
+   "titleEn": "Discourse markers for argument",
+   "focus": "كتابة"
+  },
+  {
+   "order": 10,
+   "titleAr": "المتلازمات المتقدمة",
+   "titleEn": "Advanced collocations",
+   "focus": "مفردات"
+  },
+  {
+   "order": 11,
+   "titleAr": "دقة اختيار الكلمة والمعنى الضمني",
+   "titleEn": "Precision and connotation",
+   "focus": "مفردات"
+  },
+  {
+   "order": 12,
+   "titleAr": "النغمة في الخطاب الرسمي",
+   "titleEn": "Tone in formal speech",
+   "focus": "صوتيات"
+  },
+  {
+   "order": 13,
+   "titleAr": "كتابة مقال تحليلي",
+   "titleEn": "Writing an analytical essay",
+   "focus": "كتابة"
+  },
+  {
+   "order": 14,
+   "titleAr": "كتابة ملخص لمصدر",
+   "titleEn": "Writing a summary of a source",
+   "focus": "كتابة"
+  },
+  {
+   "order": 15,
+   "titleAr": "التفاوض والإقناع",
+   "titleEn": "Negotiating and persuading",
+   "focus": "تحدث"
+  },
+  {
+   "order": 16,
+   "titleAr": "مقابلة عمل تخصصية",
+   "titleEn": "A specialist job interview",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 17,
+   "titleAr": "الاستماع: بودكاست وموقف المتحدث",
+   "titleEn": "Listening: a podcast and the speaker's stance",
+   "focus": "استماع"
+  },
+  {
+   "order": 18,
+   "titleAr": "القراءة: تقرير طويل واستخراج الحجة",
+   "titleEn": "Reading: a long report and its argument",
+   "focus": "قراءة"
+  },
+  {
+   "order": 19,
+   "titleAr": "العرض المهني أو الأكاديمي",
+   "titleEn": "A professional or academic presentation",
+   "focus": "تحدث"
+  },
+  {
+   "order": 20,
+   "titleAr": "مراجعة C1: مناظرة قصيرة",
+   "titleEn": "C1 review: a short debate",
+   "focus": "مراجعة"
+  }
+ ],
+ "C2": [
+  {
+   "order": 1,
+   "titleAr": "دقة الزمن والجهة",
+   "titleEn": "Nuance in tense and aspect",
+   "focus": "قواعد"
+  },
+  {
+   "order": 2,
+   "titleAr": "العبارات الاسمية المركبة",
+   "titleEn": "Complex noun phrases",
+   "focus": "قواعد"
+  },
+  {
+   "order": 3,
+   "titleAr": "التوكيد المتقدم",
+   "titleEn": "Advanced emphasis and inversion",
+   "focus": "قواعد"
+  },
+  {
+   "order": 4,
+   "titleAr": "الأسلوب: الإيجاز والوضوح",
+   "titleEn": "Style: concision and clarity",
+   "focus": "كتابة"
+  },
+  {
+   "order": 5,
+   "titleAr": "البنية البلاغية",
+   "titleEn": "Rhetorical structure",
+   "focus": "كتابة"
+  },
+  {
+   "order": 6,
+   "titleAr": "تغيير المستوى داخل النص",
+   "titleEn": "Shifting register within a text",
+   "focus": "كتابة"
+  },
+  {
+   "order": 7,
+   "titleAr": "دقة التعبير الاصطلاحي",
+   "titleEn": "Idiomatic precision",
+   "focus": "مفردات"
+  },
+  {
+   "order": 8,
+   "titleAr": "المجاز والتعبير التصويري",
+   "titleEn": "Metaphor and figurative language",
+   "focus": "مفردات"
+  },
+  {
+   "order": 9,
+   "titleAr": "التماسك على مستوى النص",
+   "titleEn": "Cohesion at text level",
+   "focus": "كتابة"
+  },
+  {
+   "order": 10,
+   "titleAr": "الإلقاء والتأثير",
+   "titleEn": "Delivery and impact in speech",
+   "focus": "صوتيات"
+  },
+  {
+   "order": 11,
+   "titleAr": "كتابة مقال جدلي متقدم",
+   "titleEn": "Writing an advanced argumentative essay",
+   "focus": "كتابة"
+  },
+  {
+   "order": 12,
+   "titleAr": "كتابة مراجعة نقدية",
+   "titleEn": "Writing a critical review",
+   "focus": "كتابة"
+  },
+  {
+   "order": 13,
+   "titleAr": "قيادة اجتماع",
+   "titleEn": "Leading a meeting",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 14,
+   "titleAr": "مقابلة إعلامية",
+   "titleEn": "A media interview",
+   "focus": "وظيفي"
+  },
+  {
+   "order": 15,
+   "titleAr": "التفاوض المتقدم والوساطة",
+   "titleEn": "Advanced negotiation and mediation",
+   "focus": "تحدث"
+  },
+  {
+   "order": 16,
+   "titleAr": "الاستماع: خطاب عام وتحليل الحجة",
+   "titleEn": "Listening: a public speech and its argument",
+   "focus": "استماع"
+  },
+  {
+   "order": 17,
+   "titleAr": "القراءة: نص صحفي وتحليل الأسلوب",
+   "titleEn": "Reading: journalism and style analysis",
+   "focus": "قراءة"
+  },
+  {
+   "order": 18,
+   "titleAr": "التقديم أمام جمهور كبير",
+   "titleEn": "Presenting to a large audience",
+   "focus": "تحدث"
+  },
+  {
+   "order": 19,
+   "titleAr": "الكتابة الأكاديمية: الاقتباس والإحالة",
+   "titleEn": "Academic writing: citation and reference",
+   "focus": "كتابة"
+  },
+  {
+   "order": 20,
+   "titleAr": "مراجعة C2: مشروع نهائي",
+   "titleEn": "C2 review: a final project",
+   "focus": "مراجعة"
+  }
+ ]
+}

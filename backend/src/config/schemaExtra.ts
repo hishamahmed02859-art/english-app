@@ -36,4 +36,18 @@ export const extraSchemaStatements: string[] = [
   `DELETE FROM vocabulary a USING vocabulary b
     WHERE a.user_id = b.user_id AND lower(a.word) = lower(b.word) AND a.id > b.id`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_vocabulary_user_word ON vocabulary (user_id, lower(word))`,
+  // Where a lesson came from: the shipped curriculum, or the owner adding one by hand.
+  `ALTER TABLE lessons ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'seed'`,
+  `CREATE INDEX IF NOT EXISTS idx_lessons_source ON lessons(source)`,
+  // Videos the owner adds himself, so a level can grow a long track around them.
+  `CREATE TABLE IF NOT EXISTS videos (
+    id SERIAL PRIMARY KEY,
+    youtube_id VARCHAR(20) NOT NULL,
+    url TEXT NOT NULL,
+    title TEXT,
+    level_id INT REFERENCES levels(id) ON DELETE SET NULL,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT NOW()
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_videos_level ON videos(level_id)`,
 ];

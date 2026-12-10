@@ -11,6 +11,7 @@ export interface User {
   streakDays: number;
   lastActive: string | null;
   createdAt: string;
+  isAdmin?: boolean;
 }
 
 export interface LevelSummary {
@@ -166,4 +167,23 @@ export interface PracticeSet {
   kind: PracticeKind;
   source: 'ai' | 'fallback';
   exercises: PracticeExercise[];
+}
+
+export interface AdminVideo {
+  id: number;
+  youtubeId: string;
+  url: string;
+  title: string | null;
+  notes: string | null;
+  levelCode: CefrLevel | null;
+  createdAt: string;
+}
+
+export interface AdminLessonResult {
+  lessonId: number;
+  order: number;
+  levelCode: CefrLevel;
+  titleAr: string;
+  titleEn: string;
+  generated: boolean;
 }

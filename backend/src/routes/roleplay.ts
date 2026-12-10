@@ -200,7 +200,7 @@ roleplayRouter.post(
         ),
         userMessage('رد الآن بالشكل المطلوب.'),
       ],
-      { temperature: 0.7, jsonReminder: JSON_ONLY_REMINDER },
+      { temperature: 0.7, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 600 },
     );
     const turn: RoleplayTurnPayload = turnSchema.parse(payload);
 

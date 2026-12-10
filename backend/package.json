@@ -14,7 +14,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "migrate:prod": "node dist/scripts/migrate.js",
     "seed:prod": "node dist/scripts/seed.js",
-    "daily-tasks:prod": "node dist/scripts/generateDailyTasks.js"
+    "daily-tasks:prod": "node dist/scripts/generateDailyTasks.js",
+    "generate-curriculum": "ts-node src/scripts/generateCurriculum.ts",
+    "generate-curriculum:prod": "node dist/scripts/generateCurriculum.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

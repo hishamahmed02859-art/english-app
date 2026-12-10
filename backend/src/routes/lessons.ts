@@ -64,7 +64,8 @@ lessonsRouter.get(
       [lesson.id],
     );
     const suggestedStartMinute = Number(position.rows[0]?.position ?? 0) * 10;
-    const startSec = lesson.video_start_sec;
+    // The video supports the lesson; it is not cut into timestamps.
+    const startSec = 0;
     return ok(res, {
       lesson: {
         id: lesson.id,
@@ -83,7 +84,7 @@ lessonsRouter.get(
         endSec: lesson.video_end_sec,
         isFullVideo: startSec === 0,
         suggestedStartMinute,
-        youtubeUrl: `https://www.youtube.com/watch?v=${lesson.video_id}&t=${startSec}s`,
+        youtubeUrl: `https://www.youtube.com/watch?v=${lesson.video_id}`,
       },
       task: task
         ? {

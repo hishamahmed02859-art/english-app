@@ -79,55 +79,70 @@ day's tasks on demand; the API also schedules the same job at 00:00 UTC.
 
 Frontend needs one variable: `VITE_API_URL`, the public API base ending in `/api`.
 
-## Deploy checklist (free tiers)
+## Deploy (free tiers, build-time database)
 
-What has actually been run on this code: `npm run build` in both apps, `node dist/index.js` serving
-`/api/health`, `npm run migrate:prod`, `npm run seed:prod`, and the whole API walkthrough against
-PostgreSQL 16. What has not been run: Neon, Render and Vercel themselves, because no accounts exist
-for them yet. Nothing below needs a paid plan.
+The vault values (Neon connection string, Groq key) are write-only, so nothing can be copied into a
+local `.env`. Migration and seeding therefore run inside the Render build, against the database in
+Render's environment. Everything below is free tier and needs no card.
 
-Do it in this order.
+**Accounts:** GitHub (source), Render (backend), Vercel (frontend), Neon (database), Groq (AI key).
 
-1. **Neon** - create a project, copy the connection string (it ends in `?sslmode=require`).
-2. **Load the schema and content**, from your machine, with that string:
-   ```bash
-   cd backend
-   npm install && npm run build
-   DATABASE_URL="<neon connection string>" npm run migrate:prod
-   DATABASE_URL="<neon connection string>" npm run seed:prod
-   ```
-   `migrate:prod` is idempotent. `seed:prod` writes 6 levels, 36 lessons and 36 tasks and is safe to
-   re-run (it updates by level code and lesson order). Both use the compiled build, so they do not
-   need `ts-node` on the server.
-3. **Groq** - create an API key at console.groq.com.
-4. **Render** - new Web Service from the repo:
-   - root directory `backend`
-   - build command `npm install && npm run build`
-   - start command `npm start`
-   - health check path `/api/health`
-   - environment:
-     | Variable | Value |
-     | --- | --- |
-     | `DATABASE_URL` | the Neon string |
-     | `JWT_SECRET` | a long random string (not the example one) |
-     | `JWT_EXPIRES_IN` | `7d` |
-     | `AI_PROVIDER` | `groq` |
-     | `GROQ_API_KEY` | the Groq key |
-     | `AI_MODEL` | `llama-3.3-70b-versatile` |
-     | `CORS_ORIGIN` | the Vercel URL, e.g. `https://your-app.vercel.app` |
-     | `YOUTUBE_VIDEO_ID` | `nSrjNHK6slw` (or a video that allows transcripts) |
-     | `NODE_ENV` | `production` |
-5. **Vercel** - import the repo:
-   - root directory `frontend`, framework Vite
-   - environment `VITE_API_URL` = `https://<your-render-service>.onrender.com/api`
-   - build `npm run build`, output `dist`
-6. Set the final Vercel URL in Render's `CORS_ORIGIN` and redeploy the backend, then open the site and
-   check: register, placement test, dashboard, a lesson with its video, one AI tutor message, one
-   roleplay turn, one practice set, one vocabulary add, and the language toggle.
-7. Optional: point a daily cron on Render (or any scheduler) at `npm run daily-tasks:prod` if you would
-   rather not rely on the in-process 00:00 UTC job.
+### 1. Neon
+Project `english-app`, region AWS Europe Central 1 (Frankfurt), Postgres 18, database `neondb`,
+branch `production`. Leave the schema empty: the Render build creates it.
 
-`GROQ_API_KEY` must stay server-side. The frontend only needs `VITE_API_URL`.
+### 2. Render (backend)
+- New Web Service from the GitHub repo, **region Frankfurt** so the server sits next to the database.
+- Root directory `backend`.
+- Build command: `npm install && npm run build && npm run migrate:prod && npm run seed:prod`
+- Start command: `npm start`
+- Health check path: `/api/health`
+- Environment:
+
+  | Variable | Value |
+  | --- | --- |
+  | `DATABASE_URL` | Neon pooled connection string (`?sslmode=require`) - supplied by vault fill, never stored in the repo |
+  | `JWT_SECRET` | a long random string |
+  | `JWT_EXPIRES_IN` | `7d` |
+  | `AI_PROVIDER` | `groq` |
+  | `GROQ_API_KEY` | supplied by vault fill |
+  | `AI_MODEL` | `openai/gpt-oss-120b` |
+  | `AI_MODEL_FALLBACK` | `qwen/qwen3.8-27b` |
+  | `CORS_ORIGIN` | the Vercel URL |
+  | `YOUTUBE_VIDEO_ID` | `nSrjNHK6slw` |
+  | `NODE_ENV` | `production` |
+
+Migration and seed run on every build, and both are idempotent: `migrate:prod` only creates what is
+missing, `seed:prod` upserts levels and lessons by level code and lesson order, and deletes only the
+shipped lessons that fall beyond the end of the curriculum. Lessons the owner added in the admin area
+are marked as his and are never touched. So a redeploy is safe and does not reset learner progress.
+
+### 3. Vercel (frontend)
+- Import the same repo, root directory `frontend`, framework Vite.
+- Environment: `VITE_API_URL` = `https://<render-service>.onrender.com/api`
+- Build `npm run build`, output `dist`.
+- After the first deploy, put the Vercel URL into Render's `CORS_ORIGIN` and redeploy the backend.
+
+### 4. After it is live
+- Neon's free compute suspends when idle, and Render's free service sleeps after a quiet spell, so the
+  first load after a pause can take 30-60 seconds. That is expected, not a bug.
+- Smoke test as a fresh learner on the public URL: register, placement, one lesson, one task graded
+  by the real model, one tutor turn, one roleplay turn, one vocabulary review.
+
+### Notes on the free AI tier
+Groq's free plan is one shared budget for the whole account: about 30 requests a minute, 1,000 a day,
+8,000 tokens a minute and 200,000 tokens a day. Every prompt is kept short, each feature caps its own
+output tokens, background work (daily tasks, curriculum generation) waits for a quiet minute, and when
+the budget is gone the app answers in plain words in both languages instead of failing. The model list
+is behind `AI_MODEL`/`AI_MODEL_FALLBACK`, and if the provider says a model does not exist on the plan
+the other one takes over automatically.
+
+### Long curriculum
+`npm run generate-curriculum` builds the level-by-level track from `docs/curriculum-outline.md` and
+`src/data/curriculum/plan.json` (141 lessons: A1 27, A2 26, B1 24, B2 24, C1 20, C2 20). It saves
+progress after every lesson, so it can be stopped and resumed, and a level only switches over when its
+whole plan is written. Add `-- A1 A2` to limit it to some levels, `--dry-run` to see the order without
+calling the AI.
 
 ## Notes and limits
 

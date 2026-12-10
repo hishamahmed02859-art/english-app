@@ -7,7 +7,8 @@
     "practice": "Practice",
     "vocabulary": "Vocabulary",
     "profile": "Profile",
-    "logout": "Log out"
+    "logout": "Log out",
+    "admin": "Admin"
   },
   "common": {
     "loading": "Loading...",
@@ -103,7 +104,7 @@
     "levelLocked": "Finish the previous level first"
   },
   "lesson": {
-    "videoNote": "The full video is 100 hours. Start at minute {{minute}}.",
+    "videoNote": "This video supports the lesson. Watch whatever part helps, the lesson itself is the core.",
     "openYoutube": "Open on YouTube",
     "content": "Lesson",
     "task": "Task",
@@ -232,5 +233,42 @@
   "app": {
     "name": "English from Zero",
     "tagline": "A balanced A1 to C2 curriculum"
+  },
+  "admin": {
+    "title": "Content admin",
+    "subtitle": "Add videos and build lessons around them. This page is yours only.",
+    "notAllowed": "This page is for the app owner only.",
+    "notAllowedHint": "Add your email to ADMIN_EMAILS on the server if you should have access.",
+    "videos": "Videos",
+    "addVideo": "Add a video",
+    "videoUrl": "YouTube link",
+    "videoTitle": "Video title (optional)",
+    "videoNotes": "Notes for the AI (optional)",
+    "level": "Level",
+    "noLevel": "No level",
+    "save": "Save",
+    "delete": "Delete",
+    "noVideos": "No videos yet. Start with one link.",
+    "lesson": "New lesson",
+    "lessonTitleAr": "Lesson title in Arabic",
+    "lessonTitleEn": "Lesson title in English",
+    "pickVideo": "Video",
+    "defaultVideo": "The app default video",
+    "fromMinute": "Starts at minute",
+    "toMinute": "Ends at minute",
+    "generate": "Let the AI write the lesson",
+    "contentAr": "Lesson explanation in Arabic",
+    "contentEn": "Lesson explanation in English",
+    "taskAr": "Task in Arabic",
+    "taskEn": "Task in English",
+    "createLesson": "Create the lesson",
+    "created": "Lesson created",
+    "openLesson": "Open the lesson",
+    "videoAdded": "Video added",
+    "videoDeleted": "Video deleted",
+    "needsTitle": "Give the lesson a title first.",
+    "needsContent": "Write the lesson content and task, or let the AI write them.",
+    "aiOff": "AI is not configured on the server, so write the content yourself.",
+    "order": "order"
   }
 }

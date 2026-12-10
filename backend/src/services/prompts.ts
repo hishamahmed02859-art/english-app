@@ -197,3 +197,39 @@ ${content.slice(0, 3000)}
 - "visual": كلمات مع ترجمتها وإيموجي مناسب. كل عنصر: {"word": "english word", "arabic": "...", "emoji": "..."} (6 عناصر)
 
 أرجع JSON صافي فقط: {"exercises": [...]}`;
+
+
+/**
+ * Writes one lesson of the long track. The prompt carries the level, the focus and
+ * everything taught earlier in the same level, so a lesson can only use what came
+ * before it. Kept short on purpose: the free tier is a shared token budget.
+ */
+export const CURRICULUM_LESSON_AGENT = (
+  level: string,
+  order: number,
+  titleAr: string,
+  titleEn: string,
+  focus: string,
+  taughtSoFar: string[],
+): string => `أنت مصمم مناهج لتعليم الإنجليزية للناطقين بالعربية على مذهب إبراهيم عادل (ZAmericanEnglish): مهارات متوازنة، وكل مستوى مستقل بيبني على اللي قبله.
+
+المستوى: ${level}
+رقم الدرس في المستوى: ${order}
+عنوان الدرس: ${titleAr} (${titleEn})
+نوع التركيز: ${focus}
+اللي اتدرس قبل كده في نفس المستوى (ما تستخدمش أي قاعدة أو زمن مش موجود هنا):
+${taughtSoFar.length ? taughtSoFar.map((t) => `- ${t}`).join('\n') : '- (أول درس في المستوى)'}
+
+اكتب الدرس بالعربي والإنجليزي، بسيط ومناسب للمستوى، والشرح العربي فيه أمثلة إنجليزية.
+${focus === 'استماع' ? 'الدرس استماع: نص قصير جدًا بصوت بطيء وواضح، وكلمات مألوفة فقط.' : ''}
+${focus === 'قراءة' ? 'الدرس قراءة: نص قصير جدًا (٤٠ إلى ٨٠ كلمة) بكلمات مألوفة فقط.' : ''}
+${focus === 'كتابة' ? 'الدرس كتابة: نموذج قصير جدًا ثم مهمة كتابة محدودة.' : ''}
+أرجع JSON صافي فقط:
+{
+  "content_ar": "شرح الدرس بالعربية، 6 إلى 10 سطور",
+  "content_en": "the same lesson in English, 6 to 10 lines",
+  "task_prompt_ar": "مهمة قصيرة بالعربية",
+  "task_prompt_en": "the same short task in English",
+  "task_type": "writing | speaking | quiz",
+  "ai_grading_criteria": "معايير تصحيح قصيرة"
+}`;
