@@ -14,7 +14,7 @@ export default {
         surface: '#f3f4f6',
       },
       fontFamily: {
-        sans: ['Cairo', 'Segoe UI', 'system-ui', 'sans-serif'],
+        sans: ['Segoe UI', 'Noto Naskh Arabic', 'Tahoma', 'system-ui', 'sans-serif'],
       },
     },
   },

@@ -10,7 +10,7 @@ body,
 
 body {
   @apply bg-surface text-slate-800 antialiased;
-  font-family: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Segoe UI', 'Noto Naskh Arabic', Tahoma, system-ui, -apple-system, 'Cairo', sans-serif;
 }
 
 .card {
