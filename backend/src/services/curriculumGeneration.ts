@@ -10,6 +10,7 @@ export type GenerationSummary = {
   remaining: number;
   stoppedReason: string | null;
   titles: string[];
+  errors: string[];
   budget: { requests: number; tokens: number };
 };
 
@@ -53,6 +54,7 @@ export async function generateLevelLessons(
     remaining: planned.length,
     stoppedReason: null,
     titles: [],
+    errors: [],
     budget: { requests: budgetStart.requests, tokens: budgetStart.tokens },
   };
 
@@ -98,7 +100,7 @@ export async function generateLevelLessons(
           ),
           userMessage('اكتب الدرس الآن بالشكل المطلوب.'),
         ],
-        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 2200 },
+        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 3600 },
       );
       const parsed = answerSchema.parse(payload);
 
@@ -134,6 +136,7 @@ export async function generateLevelLessons(
     } catch (error) {
       failures += 1;
       const reason = error instanceof Error ? error.message : String(error);
+      summary.errors.push(`${lesson.titleEn}: ${reason.slice(0, 300)}`);
       console.warn(`[curriculum] ${level} ${lesson.titleEn} failed: ${reason}`);
     }
 
