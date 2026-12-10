@@ -36,7 +36,7 @@
     "speak": "اسمع",
     "empty": "مفيش حاجة هنا لسه",
     "minutes": "دقايق",
-    "xp": "نقطة",
+    "xp": "XP",
     "days": "يوم",
     "optional": "اختياري",
     "speechRate": "سرعة الصوت",
@@ -145,7 +145,7 @@
     "backToLevel": "رجوع للمستوى",
     "practice": "تمارين الدرس",
     "practiceHint": "نفس الدرس بأربع طرق مختلفة",
-    "xpEarned": "+{{xp}} نقطة",
+    "xpEarned": "+{{xp}} XP",
     "alreadyCompleted": "الدرس ده مكتمل بالفعل",
     "more": "المزيد",
     "videoRange": "من {{start}} إلى {{end}}."

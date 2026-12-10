@@ -117,7 +117,7 @@ export function ProfilePage() {
           <div className="flex items-center justify-between text-sm">
             <span className="font-semibold text-slate-500">{t('profile.memberSince')}</span>
             <span className="font-semibold text-slate-800">
-              {new Date(user.createdAt).toLocaleDateString(isArabic ? 'ar-EG' : 'en-GB')}
+              {new Date(user.createdAt).toLocaleDateString(isArabic ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
             </span>
           </div>
           <div className="flex items-center justify-between text-sm">
@@ -370,7 +370,7 @@ export function ProfilePage() {
       <Card className="space-y-3">
         <h3 className="font-bold text-slate-900">{t('profile.securityTitle')}</h3>
         <p className="text-sm text-slate-500">
-          {user.email} · {t('profile.memberSince')} {new Date(user.createdAt).toLocaleDateString(isArabic ? 'ar-EG' : 'en-GB')}
+          {user.email} · {t('profile.memberSince')} {new Date(user.createdAt).toLocaleDateString(isArabic ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>
         <Button
           variant="danger"
