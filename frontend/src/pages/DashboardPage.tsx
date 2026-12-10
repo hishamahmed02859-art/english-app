@@ -101,6 +101,20 @@ export function DashboardPage() {
             </Card>
           ) : null}
 
+          {user ? (
+            <Card className="border-brand-200 bg-brand-50">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-bold text-brand-900">{t('exam.cardTitle', { level: user.currentLevel })}</p>
+                  <p className="text-sm text-brand-800">{t('exam.cardHint')}</p>
+                </div>
+                <Link to={`/exam/level/${user.currentLevel}`}>
+                  <Button>{t('exam.cardCta')}</Button>
+                </Link>
+              </div>
+            </Card>
+          ) : null}
+
           <div className="grid gap-3 sm:grid-cols-3">
             <Card className="flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-700">

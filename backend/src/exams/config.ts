@@ -53,7 +53,7 @@ export const PLACEMENT_BLUEPRINT: ExamBlueprint = {
 export function levelExamBlueprint(level: CefrLevel): ExamBlueprint {
   return {
     kind: 'level',
-    counts: { mcq: 10, spoken: 3, listen_write: 3 },
+    counts: { mcq: 10, spoken: 5, listen_write: 5 },
     levels: [{ level, weight: 1 }],
   };
 }

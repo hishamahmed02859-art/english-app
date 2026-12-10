@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, Lock, PlayCircle, Video } from 'lucide-react';
+import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { LevelVideoPlayer } from '../components/LevelVideoPlayer';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -70,6 +71,18 @@ export function LevelLessonsPage() {
       </div>
 
       {error ? <ErrorBanner message={error} onRetry={load} /> : null}
+
+      <Card className="border-brand-200 bg-brand-50">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-bold text-brand-900">{t('exam.cardTitle', { level: level?.code ?? code })}</p>
+            <p className="text-sm text-brand-800">{t('exam.cardHint')}</p>
+          </div>
+          <Link to={`/exam/level/${level?.code ?? code}`}>
+            <Button>{t('exam.cardCta')}</Button>
+          </Link>
+        </div>
+      </Card>
 
       {video ? (
         (() => {

@@ -1,3 +1,4 @@
+import { CURRICULUM } from '../data/curriculum';
 import { PLACEMENT_BANK } from '../data/placementBank';
 import type { CefrLevel } from '../types/models';
 import type { ListenWriteItem, McqItem, SpokenItem } from './types';
@@ -32,6 +33,69 @@ export const FALLBACK_A0_MCQ: McqItem[] = [
     level: 'A0',
     prompt: 'Complete: I ___ a student.',
     options: ['is', 'am', 'are', 'be'],
+    correctIndex: 1,
+    skill: 'grammar',
+  },
+  {
+    id: 'fa0-mcq-4',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Complete: She ___ my sister.',
+    options: ['am', 'is', 'are', 'be'],
+    correctIndex: 1,
+    skill: 'grammar',
+  },
+  {
+    id: 'fa0-mcq-5',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Which one is a colour?',
+    options: ['book', 'green', 'run', 'five'],
+    correctIndex: 1,
+    skill: 'vocabulary',
+  },
+  {
+    id: 'fa0-mcq-6',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'What is the plural of "book"?',
+    options: ['bookes', 'books', 'book', 'bookies'],
+    correctIndex: 1,
+    skill: 'grammar',
+  },
+  {
+    id: 'fa0-mcq-7',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Choose the number that comes after nine.',
+    options: ['eight', 'ten', 'seven', 'twelve'],
+    correctIndex: 1,
+    skill: 'vocabulary',
+  },
+  {
+    id: 'fa0-mcq-8',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Which question asks about a place?',
+    options: ['What is your name?', 'Where are you from?', 'Who is he?', 'When is it?'],
+    correctIndex: 1,
+    skill: 'grammar',
+  },
+  {
+    id: 'fa0-mcq-9',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Complete: They ___ happy.',
+    options: ['is', 'am', 'are', 'be'],
+    correctIndex: 2,
+    skill: 'grammar',
+  },
+  {
+    id: 'fa0-mcq-10',
+    kind: 'mcq',
+    level: 'A0',
+    prompt: 'Which word means a thing near you?',
+    options: ['that', 'this', 'those', 'them'],
     correctIndex: 1,
     skill: 'grammar',
   },
@@ -157,10 +221,111 @@ export const FALLBACK_LISTEN: ListenWriteItem[] = [
   },
 ];
 
+/**
+ * Offline items built from each level's own lessons, so an exam still reaches its
+ * full item count when the free AI tier is spent. A spoken item is the lesson's own
+ * speaking task; a listen-and-write item is the lesson's first English sentence.
+ */
+function lessonSpoken(level: CefrLevel): SpokenItem[] {
+  const entry = CURRICULUM.find((item) => item.code === level);
+  if (!entry) return [];
+  return entry.lessons.flatMap((lesson, index) => {
+    const prompt = (lesson.task.promptEn ?? '').trim();
+    if (prompt.length < 12) return [];
+    return [
+      {
+        id: `fls-${level}-${index + 1}`,
+        kind: 'spoken' as const,
+        level,
+        prompt,
+        hintAr: 'جاوب في جملة أو جملتين بصوتك.',
+        keyPoints: [lesson.titleEn],
+      },
+    ];
+  });
+}
+
+function lessonListen(level: CefrLevel): ListenWriteItem[] {
+  const entry = CURRICULUM.find((item) => item.code === level);
+  if (!entry) return [];
+  return entry.lessons.flatMap((lesson, index) => {
+    const first = (lesson.contentEn.split(/(?<=\.)\s+/)[0] ?? '').trim();
+    if (first.length < 12 || first.length > 160) return [];
+    return [
+      {
+        id: `fll-${level}-${index + 1}`,
+        kind: 'listen_write' as const,
+        level,
+        audioText: first,
+        answerText: first,
+        hintAr: 'اسمع واكتب الجملة زي ما سمعتها.',
+      },
+    ];
+  });
+}
+
+/**
+ * Offline multiple choice built from the level's own lesson sentences: one word is
+ * blanked out and three other words from the same level are offered with it. This
+ * keeps a level exam at its full item count even when the AI tier is spent, and
+ * every question stays inside the level's own material.
+ */
+function lessonMcq(level: CefrLevel): McqItem[] {
+  const entry = CURRICULUM.find((item) => item.code === level);
+  if (!entry) return [];
+
+  const sentences = entry.lessons
+    .map((lesson) => (lesson.contentEn.split(/(?<=\.)\s+/)[0] ?? '').trim())
+    .filter((sentence) => sentence.length > 20);
+
+  const vocabulary = new Set<string>();
+  for (const sentence of sentences) {
+    for (const word of sentence.replace(/[^A-Za-z' ]/g, ' ').split(/\s+/)) {
+      const clean = word.replace(/'/g, '').toLowerCase();
+      if (clean.length >= 4) vocabulary.add(clean);
+    }
+  }
+  const distractors = [...vocabulary];
+
+  const items: McqItem[] = [];
+  sentences.forEach((sentence, index) => {
+    if (items.length >= 12) return;
+    const tokens = sentence.split(/\s+/);
+    const target = tokens.findIndex((token) => /^[A-Za-z]{3,}$/.test(token));
+    if (target < 0) return;
+    const answer = tokens[target];
+    const answerKey = answer.toLowerCase();
+    const others = distractors
+      .filter((word) => word !== answerKey)
+      .slice(0, 3);
+    if (others.length < 3) return;
+
+    const options = [answer, ...others];
+    // Deterministic shuffle so the same lesson always yields the same item order.
+    options.sort((left, right) => ((left.length * 7 + index) % 5) - ((right.length * 7 + index) % 5));
+    const blanked = [...tokens];
+    blanked[target] = '___';
+    items.push({
+      id: `flm-${level}-${index + 1}`,
+      kind: 'mcq',
+      level,
+      prompt: `Choose the missing word: ${blanked.join(' ')}`,
+      options,
+      correctIndex: options.indexOf(answer),
+      skill: 'reading',
+    });
+  });
+  return items;
+}
+
 export function fallbackFor(level: CefrLevel) {
   return {
-    mcq: FALLBACK_MCQ.filter((item) => item.level === level),
-    spoken: [...FALLBACK_A0_SPOKEN, ...FALLBACK_SPOKEN].filter((item) => item.level === level),
-    listen_write: [...FALLBACK_A0_LISTEN, ...FALLBACK_LISTEN].filter((item) => item.level === level),
+    mcq: [...FALLBACK_MCQ.filter((item) => item.level === level), ...lessonMcq(level)],
+    spoken: [...FALLBACK_A0_SPOKEN, ...FALLBACK_SPOKEN, ...lessonSpoken(level)].filter(
+      (item) => item.level === level,
+    ),
+    listen_write: [...FALLBACK_A0_LISTEN, ...FALLBACK_LISTEN, ...lessonListen(level)].filter(
+      (item) => item.level === level,
+    ),
   };
 }

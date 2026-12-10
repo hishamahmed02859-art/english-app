@@ -418,6 +418,9 @@
     "yourAnswer": "Your answer",
     "modelAnswer": "Best answer",
     "skippedAnswer": "You skipped this one",
-    "fallbackNote": "These questions came from the offline bank because AI generation is unavailable right now."
+    "fallbackNote": "These questions came from the offline bank because AI generation is unavailable right now.",
+    "cardTitle": "Level {{level}} exam",
+    "cardHint": "20 questions in three kinds: multiple choice, speaking, and listen-and-write. Every question comes back with the reason.",
+    "cardCta": "Start the level exam"
   }
 }
