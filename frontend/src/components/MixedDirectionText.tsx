@@ -8,7 +8,10 @@ const LATIN_RUN = /([A-Za-z][A-Za-z0-9'’".,!?;:()\-/+&%]*(?: [A-Za-z0-9'’".,
 export function MixedDirectionText({ text, className }: { text: string; className?: string }) {
   const parts = text.split(LATIN_RUN);
   return (
-    <div className={className} dir="rtl">
+    // The Cairo webfont draws a standalone Arabic waw as a "g" in this browser (the
+    // copied text is clean, so it is the glyph, not the string), so this block asks
+    // for the system Arabic faces first and keeps Cairo only as a last resort.
+    <div className={className} dir="rtl" style={{ fontFamily: '"Segoe UI", "Noto Naskh Arabic", Tahoma, system-ui, sans-serif' }}>
       {parts.map((part, index) =>
         index % 2 === 1 ? (
           <span key={index} dir="ltr" style={{ unicodeBidi: 'isolate' }}>
