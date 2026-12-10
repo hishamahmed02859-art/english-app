@@ -2,61 +2,61 @@
  "A1": [
   {
    "order": 1,
-   "titleAr": "الحروف والأصوات",
-   "titleEn": "Alphabet and sounds",
-   "focus": "صوتيات"
-  },
-  {
-   "order": 2,
-   "titleAr": "التحيات والتعريف بالنفس",
-   "titleEn": "Greetings and introducing yourself",
-   "focus": "تحدث"
-  },
-  {
-   "order": 3,
-   "titleAr": "الضمائر وفعل to be",
-   "titleEn": "Pronouns and the verb to be",
+   "titleAr": "عيلتي: have و has و الملكية",
+   "titleEn": "My family: have, has and 's",
    "focus": "قواعد"
   },
   {
+   "order": 2,
+   "titleAr": "بيتي: there is و there are",
+   "titleEn": "My home: there is / there are",
+   "focus": "قواعد"
+  },
+  {
+   "order": 3,
+   "titleAr": "اللي بحبه: like و love و hate",
+   "titleEn": "What I like: like, love, hate",
+   "focus": "تحدث"
+  },
+  {
    "order": 4,
-   "titleAr": "الأرقام والألوان",
-   "titleEn": "Numbers and colours",
-   "focus": "مفردات"
+   "titleAr": "بتقدر تعمل إيه؟ can",
+   "titleEn": "What can you do? can",
+   "focus": "قواعد"
   },
   {
    "order": 5,
+   "titleAr": "الجو والفصول",
+   "titleEn": "Weather and seasons",
+   "focus": "مفردات"
+  },
+  {
+   "order": 6,
+   "titleAr": "أسئلة بـ Do و Does",
+   "titleEn": "Questions with do and does",
+   "focus": "قواعد"
+  },
+  {
+   "order": 7,
    "titleAr": "a / an / the: أدوات التعريف والتنكير",
    "titleEn": "Articles: a, an, the",
    "focus": "قواعد"
   },
   {
-   "order": 6,
-   "titleAr": "المفرد والجمع",
-   "titleEn": "Singular and plural nouns",
-   "focus": "قواعد"
-  },
-  {
-   "order": 7,
-   "titleAr": "this / that / these / those",
-   "titleEn": "This, that, these, those",
-   "focus": "قواعد"
-  },
-  {
    "order": 8,
-   "titleAr": "There is / There are",
-   "titleEn": "There is and there are",
+   "titleAr": "صفات الملكية: my, your, his, her",
+   "titleEn": "Possessive adjectives: my, your, his, her",
    "focus": "قواعد"
   },
   {
    "order": 9,
-   "titleAr": "الأيام والشهور والوقت",
-   "titleEn": "Days, months and telling the time",
+   "titleAr": "الأكل والشرب: some و any",
+   "titleEn": "Food and drink: some and any",
    "focus": "مفردات"
   },
   {
    "order": 10,
-   "titleAr": "الاستماع: أسماء وأرقام وأيام أعرفها",
+   "titleAr": "استماع: أسماء وأرقام وأيام أعرفها",
    "titleEn": "Listening: names, numbers and days I know",
    "focus": "استماع"
   },
@@ -68,96 +68,60 @@
   },
   {
    "order": 12,
-   "titleAr": "النفي والسؤال في المضارع البسيط",
-   "titleEn": "Present simple negatives and questions",
-   "focus": "قواعد"
-  },
-  {
-   "order": 13,
-   "titleAr": "حروف الجر المكانية",
+   "titleAr": "حروف الجر للمكان",
    "titleEn": "Prepositions of place",
    "focus": "قواعد"
   },
   {
-   "order": 14,
-   "titleAr": "العائلة والبيت",
-   "titleEn": "Family and home",
-   "focus": "مفردات"
-  },
-  {
-   "order": 15,
-   "titleAr": "الملكية: my, your, 's",
-   "titleEn": "Possessives: my, your, 's",
-   "focus": "قواعد"
-  },
-  {
-   "order": 16,
-   "titleAr": "الأكل والشرب: some / any",
-   "titleEn": "Food and drink: some and any",
-   "focus": "مفردات"
-  },
-  {
-   "order": 17,
-   "titleAr": "like / love / hate + -ing",
-   "titleEn": "Like, love, hate + -ing",
-   "focus": "قواعد"
-  },
-  {
-   "order": 18,
-   "titleAr": "القراءة: جمل قصيرة عن الأكل واليوم",
-   "titleEn": "Reading: short sentences about food and my day",
-   "focus": "قراءة"
-  },
-  {
-   "order": 19,
-   "titleAr": "القدرة: can / can't",
-   "titleEn": "Ability: can and can't",
-   "focus": "قواعد"
-  },
-  {
-   "order": 20,
+   "order": 13,
    "titleAr": "الأمر والتعليمات",
    "titleEn": "Imperatives and instructions",
    "focus": "قواعد"
   },
   {
-   "order": 21,
+   "order": 14,
    "titleAr": "المضارع المستمر",
    "titleEn": "Present continuous",
    "focus": "قواعد"
   },
   {
-   "order": 22,
-   "titleAr": "البسيط مقابل المستمر",
+   "order": 15,
+   "titleAr": "المضارع البسيط مقابل المستمر",
    "titleEn": "Present simple vs present continuous",
    "focus": "قواعد"
   },
   {
-   "order": 23,
-   "titleAr": "التسوق: How much / How many",
+   "order": 16,
+   "titleAr": "التسوق: how much و how many",
    "titleEn": "Shopping: how much and how many",
-   "focus": "وظيفي"
+   "focus": "مفردات"
   },
   {
-   "order": 24,
-   "titleAr": "الماضي البسيط: was / were",
+   "order": 17,
+   "titleAr": "الماضي البسيط: was و were",
    "titleEn": "Past simple: was and were",
    "focus": "قواعد"
   },
   {
-   "order": 25,
-   "titleAr": "الماضي البسيط المنتظم",
+   "order": 18,
+   "titleAr": "الماضي البسيط: الأفعال المنتظمة",
    "titleEn": "Past simple: regular verbs",
    "focus": "قواعد"
   },
   {
-   "order": 26,
-   "titleAr": "الكتابة: ثلاث جمل عن نفسي",
+   "order": 19,
+   "titleAr": "قراءة: جمل قصيرة عن الأكل ويومي",
+   "titleEn": "Reading: short sentences about food and my day",
+   "focus": "قراءة"
+  },
+  {
+   "order": 20,
+   "titleAr": "كتابة: ثلاث جمل عن نفسي",
    "titleEn": "Writing: three sentences about myself",
    "focus": "كتابة"
   },
   {
-   "order": 27,
+   "order": 21,
    "titleAr": "مراجعة A1: أتكلم عن نفسي ويومي",
    "titleEn": "A1 review: talking about myself and my day",
    "focus": "مراجعة"

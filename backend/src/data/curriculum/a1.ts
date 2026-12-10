@@ -2,144 +2,147 @@ import type { SeedLevel } from './types';
 
 export const a1: SeedLevel = {
   code: 'A1',
-  titleAr: 'المبتدئ التام',
-  titleEn: 'Absolute Beginner',
-  descriptionAr: 'أول خطوة: الحروف، الأصوات، التحيات، والأرقام. هنا بتبدأ تتكلم جمل قصيرة عن نفسك.',
-  descriptionEn: 'The first step: letters, sounds, greetings and numbers. You start speaking short sentences about yourself.',
+  titleAr: 'المبتدئ',
+  titleEn: 'Beginner',
+  descriptionAr: 'بعد ما خلصت الحروف والأساسيات، هنا بتبدأ تتكلم عن حياتك: عيلتك، بيتك، اللي بتحبه، واللي بتقدر تعمله.',
+  descriptionEn: 'Once the basics are behind you, this level is about your own life: family, home, what you like and what you can do.',
   lessons: [
     {
-      titleAr: 'الحروف والأصوات (Alphabet & Phonics)',
-      titleEn: 'Alphabet & Phonics',
-      contentAr: `الإنجليزي 26 حرف، لكن فيه حوالي 44 صوت. الفرق ده هو سبب معظم مشاكل النطق عند العرب.
-الحروف المتحركة (vowels) خمسة: a, e, i, o, u، وكل واحد فيهم له صوت قصير وصوت طويل.
-مثال: a في cat قصير، وفي cake طويل. و e في آخر الكلمة غالبًا مابتتنطقش لكنها بتطوّل الحركة اللي قبلها: like, home, name.
-الحروف الساكنة اللي مش موجودة في العربي: p و v و th، ودول أهم حاجات نتدرب عليها.
-تدريب: انطق cat / cut / coat بصوت عالي وراقب شكل شفايفك.
-القاعدة الذهبية: اسمع الأول، وبعدين اكتب.`,
-      contentEn: `English has 26 letters but about 44 sounds, and that gap is why spelling rarely matches pronunciation.
-The five vowels are a, e, i, o, u. Each has a short sound and a long sound: cat vs cake.
-A silent final e usually makes the vowel before it long: like, home, name.
-Three consonants Arabic speakers must practise: p, v and th.
-Say cat, cut and coat out loud and watch your lips change shape.
-Listen first, write later.`,
+      titleAr: 'عيلتي: have و has و الملكية',
+      titleEn: "My family: have, has and 's",
+      contentAr: `كلمات العيلة: mother أم، father أب، sister أخت، brother أخ، son ابن، daughter بنت، wife زوجة، husband زوج.
+عشان تقول مين في عيلتك استخدم have و has: I have two brothers. She has one sister.
+مع he و she و it بنستخدم has، ومع I و you و we و they بنستخدم have.
+لو عايز تقول إن حاجة بتاعة حد، ضيف 's على الاسم: my father's car عربية بابا، Sara's phone موبايل سارة.
+السؤال: Do you have any brothers? How many sisters do you have?
+الرد: Yes, I do. / No, I don't. I have one brother.
+جرب دلوقتي: قول 3 جمل عن عيلتك.`,
+      contentEn: `Family words: mother, father, sister, brother, son, daughter, wife, husband.
+Use have and has to say who is in your family: I have two brothers. She has one sister.
+With he, she and it we use has. With I, you, we and they we use have.
+To say something belongs to a person, add 's: my father's car, Sara's phone.
+Questions: Do you have any brothers? How many sisters do you have?
+Answers: Yes, I do. / No, I don't. I have one brother.
+Now say three sentences about your family.`,
+      task: {
+        type: 'writing',
+        promptAr: 'اكتب 3 جمل عن عيلتك باستخدام have أو has، وجملة واحدة فيها ملكية بـ \'s.',
+        promptEn: "Write three sentences about your family with have or has, and one sentence using 's.",
+        correctAnswer: null,
+        criteria: 'استخدام have/has صح مع الضمير، وملكية بـ \'s، وجمل كاملة بحرف كبير في البداية ونقطة في الآخر.',
+      },
+    },
+    {
+      titleAr: 'بيتي: there is و there are',
+      titleEn: 'My home: there is / there are',
+      contentAr: `أوضة البيت: kitchen مطبخ، bedroom أوضة نوم، bathroom حمام، living room أوضة قعدة، hall طرقة.
+لما تتكلم عن حاجة واحدة استخدم there is: There is a table in the kitchen.
+ولما تتكلم عن أكتر من حاجة استخدم there are: There are two chairs.
+النفي: There isn't a garden. There aren't any pictures on the wall.
+السؤال: Is there a balcony? Are there any shops near your home?
+الرد القصير: Yes, there is. / No, there aren't.
+قول إيه اللي في أوضتك: There is a bed, a desk and a window.`,
+      contentEn: `Rooms: kitchen, bedroom, bathroom, living room, hall.
+Use there is for one thing: There is a table in the kitchen.
+Use there are for more than one: There are two chairs.
+Negative: There isn't a garden. There aren't any pictures on the wall.
+Questions: Is there a balcony? Are there any shops near your home?
+Short answers: Yes, there is. / No, there aren't.
+Describe your room: There is a bed, a desk and a window.`,
+      task: {
+        type: 'quiz',
+        promptAr: 'اختار الصح: ___ three bedrooms in my flat. (There is / There are)',
+        promptEn: 'Choose the correct form: ___ three bedrooms in my flat. (There is / There are)',
+        correctAnswer: 'There are',
+        criteria: 'الاختيار الصح There are لأن الاسم بعده جمع، وفهم الفرق بين there is و there are.',
+      },
+    },
+    {
+      titleAr: 'اللي بحبه: like و love و hate',
+      titleEn: 'What I like: like, love, hate',
+      contentAr: `عشان تتكلم عن اللي بتحبه استخدم like و love و hate: I like tea. She loves music. I hate traffic.
+لو الفعل اللي بعدهم فعل تاني، ضيف -ing: I like reading. He loves playing football. I hate waiting.
+السؤال: Do you like cooking? What do you like doing at the weekend?
+خلي بالك: I'd like معناها عايز دلوقتي، مش هواية: I'd like a coffee, please.
+اكتب حاجتين بتحبهم وحاجة واحدة بتكرهها.`,
+      contentEn: `Use like, love and hate to talk about things you enjoy or dislike: I like tea. She loves music. I hate traffic.
+When the next word is another verb, add -ing: I like reading. He loves playing football. I hate waiting.
+Questions: Do you like cooking? What do you like doing at the weekend?
+Careful: I'd like means I want now, not a hobby. I'd like a coffee, please.
+Write two things you like and one thing you hate.`,
       task: {
         type: 'speaking',
-        promptAr: 'انطق الكلمات دي بصوت عالي: cat, cake, ship, sheep. سجّل نفسك واسمع الفرق بين الحركة القصيرة والطويلة.',
-        promptEn: 'Say these words out loud: cat, cake, ship, sheep. Record yourself and listen for the short vs long vowel.',
+        promptAr: 'قول 3 جمل: حاجتين بتحبهم وحاجة بتكرهها، وجرب تستخدم فعل + ing في واحدة منهم.',
+        promptEn: 'Say three sentences: two things you like and one you hate, using verb + -ing in at least one.',
         correctAnswer: null,
-        criteria: 'وضوح نطق الحركات القصيرة والطويلة، والتفريق بين p و b، والتشجيع على المحاولة مهما كان الخطأ.',
+        criteria: 'استخدام like/love/hate صح، وإضافة -ing بعدهم لما يجي فعل، ونطق واضح.',
       },
     },
     {
-      titleAr: 'التحيات والتعريف بالنفس',
-      titleEn: 'Greetings & Introductions',
-      contentAr: `أشهر تحية: Hello / Hi. وفي الصبح: Good morning. في المساء: Good evening.
-للتعريف بنفسك: My name is Ahmed. I am from Egypt. I am a student.
-للسؤال: What is your name? Where are you from? What do you do?
-لما حد يعرّف نفسه عليك، الرد المهذب: Nice to meet you.
-وقت الوداع: Goodbye / See you later.
-جرب دلوقتي: عرّف نفسك في 3 جمل بس.`,
-      contentEn: `Common greetings: Hello, Hi. In the morning: Good morning. In the evening: Good evening.
-Introduce yourself: My name is Ahmed. I am from Egypt. I am a student.
-Ask: What is your name? Where are you from? What do you do?
-When you meet someone new, say: Nice to meet you.
-Say goodbye with: Goodbye, or See you later.
-Try it now: introduce yourself in three sentences.`,
+      titleAr: 'بتقدر تعمل إيه؟ can',
+      titleEn: 'What can you do? The verb can',
+      contentAr: `can + الفعل من غير to بتقول إنك قادر تعمل حاجة: I can swim. She can drive. They can speak French.
+النفي: I can't cook. (أو cannot)
+السؤال: Can you play the guitar? والرد: Yes, I can. / No, I can't.
+can شكلها واحد مع كل الضمائر: he can، مش he cans.
+وللطلب المهذب: Can you help me, please?
+اكتب 4 حاجات بتقدر تعملها وحاجة واحدة مش بتقدر.`,
+      contentEn: `can + verb (no to) shows ability: I can swim. She can drive. They can speak French.
+Negative: I can't cook. (cannot)
+Question: Can you play the guitar? Yes, I can. / No, I can't.
+can never changes: he can, not he cans.
+For a polite request: Can you help me, please?
+Write four things you can do and one thing you can't.`,
       task: {
         type: 'writing',
-        promptAr: 'اكتب 3 جمل تعرّف فيها بنفسك: اسمك، بلدك، وشغلك أو دراستك.',
-        promptEn: 'Write three sentences introducing yourself: your name, your country, and your job or study.',
+        promptAr: 'اكتب 4 جمل بـ can عن حاجات بتقدر تعملها، وجملة واحدة بـ can\'t.',
+        promptEn: "Write four sentences with can about things you can do, and one sentence with can't.",
         correctAnswer: null,
-        criteria: 'استخدام My name is / I am from / I am a بشكل صحيح، وترتيب الكلمات في الجملة الإنجليزية.',
+        criteria: 'can + فعل مجرد من غير to، واستخدام can\'t صح، و4 جمل كاملة على الأقل.',
       },
     },
     {
-      titleAr: 'الأرقام والألوان',
-      titleEn: 'Numbers & Colors',
-      contentAr: `الأرقام من 1 لـ 12 لازم تتحفظ زي ما هي: one, two, three... twelve.
-من 13 لـ 19 بنضيف teen: thirteen, fourteen... ومن 20 لفوق بنضيف ty: twenty, thirty.
-الألوان الأساسية: red, blue, green, yellow, black, white, orange, brown.
-السؤال عن اللون: What color is it? والرد: It is red.
-ملاحظة مهمة: اللون صفة بتتقدم الاسم: a red car، مش a car red.
-تدريب: عدّ من 1 لـ 20 بصوت عالي، وبعدها سمّي 5 ألوان حواليك.`,
-      contentEn: `Learn one to twelve by heart: one, two, three ... twelve.
-Thirteen to nineteen end in -teen. Twenty and above end in -ty: twenty, thirty.
-Basic colors: red, blue, green, yellow, black, white, orange, brown.
-Ask: What color is it? Answer: It is red.
-Adjectives come before the noun in English: a red car, not a car red.
-Practise: count to twenty out loud, then name five colors around you.`,
+      titleAr: 'الجو والفصول',
+      titleEn: 'Weather and seasons',
+      contentAr: `الفصول: spring الربيع، summer الصيف، autumn الخريف، winter الشتاء.
+كلمات الجو: sunny مشمس، cloudy مغيم، rainy مطير، windy فيه هوا، hot حر، cold برد، warm دافي، cool بارد شوية.
+السؤال: What's the weather like today? والرد: It's hot and sunny.
+في مصر الصيف حر جدًا والشتا معتدل.
+اتكلم عن الفصل اللي بتحبه: I like winter because it isn't hot.
+قول دلوقتي الجو عامل إيه عندك.`,
+      contentEn: `Seasons: spring, summer, autumn, winter.
+Weather words: sunny, cloudy, rainy, windy, hot, cold, warm, cool.
+Ask: What's the weather like today? Answer: It's hot and sunny.
+In Egypt summers are very hot and winters are mild.
+Talk about the season you like: I like winter because it isn't hot.
+Say what the weather is like where you are today.`,
+      task: {
+        type: 'speaking',
+        promptAr: 'قول جملتين عن الجو النهاردة، وجملة عن الفصل اللي بتحبه وليه.',
+        promptEn: 'Say two sentences about the weather today, and one about the season you like and why.',
+        correctAnswer: null,
+        criteria: 'استخدام It\'s + كلمة الجو، وذكر فصل وسبب، ونطق واضح.',
+      },
+    },
+    {
+      titleAr: 'أسئلة بـ Do و Does',
+      titleEn: 'Questions with do and does',
+      contentAr: `عشان تسأل سؤال جوابه نعم أو لأ في المضارع، ابدأ بـ Do أو Does: Do you work here? Does she live in Cairo?
+مع he و she و it بنستخدم does، والفعل يفضل زي ما هو: Does he like tea? مش Does he likes.
+الرد القصير: Yes, I do. / No, she doesn't.
+مع أدوات السؤال: Where do you live? What time does the class start?
+جرب: اسأل 3 أسئلة بـ Do you...? وجاوب عليهم بنفسك.`,
+      contentEn: `For yes/no questions in the present, start with Do or Does: Do you work here? Does she live in Cairo?
+Use does with he, she and it, and keep the verb plain: Does he like tea? (not Does he likes)
+Short answers: Yes, I do. / No, she doesn't.
+With question words: Where do you live? What time does the class start?
+Practise: ask three questions with Do you...? and answer them yourself.`,
       task: {
         type: 'quiz',
-        promptAr: 'اختار الشكل الصحيح: "سيارة حمراء" بالإنجليزي هي (a red car / a car red / red a car)؟ واكتب رقم 15 بالحروف.',
-        promptEn: 'Choose the correct form for "a red car" and write the number 15 in words.',
-        correctAnswer: 'a red car; fifteen',
-        criteria: 'ترتيب الصفة قبل الاسم، وكتابة الرقم fifteen بشكل صحيح.',
-      },
-    },
-    {
-      titleAr: 'الضمائر وفعل Verb to be',
-      titleEn: 'Pronouns & Verb to be',
-      contentAr: `الضمائر: I, you, he, she, it, we, they.
-فعل to be بيتصرّف: I am / you are / he is / she is / it is / we are / they are.
-النفي: I am not, he is not (isn't), they are not (aren't).
-السؤال: Are you a teacher? Is she from Egypt? والإجابة القصيرة: Yes, I am / No, I'm not.
-أشهر غلطة: I am agree ❌. الصح: I agree ✅ لأن agree فعل مش صفة.
-تدريب: كوّن 3 جمل بـ am / is / are عن ناس تعرفهم.`,
-      contentEn: `Subject pronouns: I, you, he, she, it, we, they.
-Verb to be: I am, you are, he is, she is, it is, we are, they are.
-Negatives: I am not, he isn't, they aren't.
-Questions: Are you a teacher? Is she from Egypt? Short answers: Yes, I am. No, I'm not.
-A very common mistake is "I am agree". Say "I agree": agree is a verb.
-Practise: make three sentences with am, is and are about people you know.`,
-      task: {
-        type: 'quiz',
-        promptAr: 'كمّل: "She ___ my sister." و "They ___ from Alexandria." و "I ___ a student."',
-        promptEn: 'Complete: "She ___ my sister." "They ___ from Alexandria." "I ___ a student."',
-        correctAnswer: 'is / are / am',
-        criteria: 'تصريف فعل to be بشكل صحيح مع كل ضمير.',
-      },
-    },
-    {
-      titleAr: 'الأيام والشهور والوقت',
-      titleEn: 'Days, Months & Time',
-      contentAr: `أيام الأسبوع: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.
-الشهور: January لحد December. لاحظ إن الشهور والأيام بحرف كبير في الإنجليزي.
-السؤال عن الوقت: What time is it? الرد: It's seven o'clock / It's half past six / It's quarter to eight.
-حروف الجر مع الوقت: at 7 o'clock، on Monday، in July.
-تدريب: قول 3 مواعيد من يومك بالإنجليزي: I wake up at 6. I study on Sunday.`,
-      contentEn: `Days: Monday through Sunday. Months: January through December. Days and months take a capital letter.
-Ask the time: What time is it? Answer: It's seven o'clock, half past six, quarter to eight.
-Prepositions: at 7 o'clock, on Monday, in July.
-Practise: describe three times in your day. I wake up at 6. I study on Sunday.`,
-      task: {
-        type: 'writing',
-        promptAr: "اكتب 3 جمل عن يومك باستخدام at / on / in (مثال: I study English at 8 o'clock).",
-        promptEn: 'Write three sentences about your day using at, on and in.',
-        correctAnswer: null,
-        criteria: 'الاستخدام الصحيح لـ at مع الساعة، on مع اليوم، in مع الشهر، وكتابة الأيام بحرف كبير.',
-      },
-    },
-    {
-      titleAr: 'المفردات اليومية (طعام، أسرة، منزل)',
-      titleEn: 'Everyday Vocabulary: Food, Family, Home',
-      contentAr: `الأسرة: father, mother, brother, sister, son, daughter, husband, wife.
-الطعام: bread, rice, chicken, meat, vegetables, fruit, water, tea, coffee.
-المنزل: kitchen, bedroom, bathroom, living room, door, window, table.
-عبارات نافعة: I like tea. I don't like coffee. I have two brothers.
-لاحظ الفرق: I have (عندي) مش I am have.
-تدريب: اكتب 5 كلمات من مطبخك بالإنجليزي وضعها في جملة.`,
-      contentEn: `Family: father, mother, brother, sister, son, daughter, husband, wife.
-Food: bread, rice, chicken, meat, vegetables, fruit, water, tea, coffee.
-Home: kitchen, bedroom, bathroom, living room, door, window, table.
-Useful sentences: I like tea. I don't like coffee. I have two brothers.
-Say "I have", never "I am have".
-Practise: write five words from your kitchen and use each one in a sentence.`,
-      task: {
-        type: 'writing',
-        promptAr: "اكتب 4 جمل عن أسرتك وأكل بتحبه، مستخدمًا have / like / don't like.",
-        promptEn: "Write four sentences about your family and food you like, using have, like and don't like.",
-        correctAnswer: null,
-        criteria: "صحة استخدام have و like و don't like، وتنوع المفردات، وبناء الجملة الأساسي.",
+        promptAr: 'كمّل السؤال: ___ she work in a hospital? (Do / Does)',
+        promptEn: 'Complete the question: ___ she work in a hospital? (Do / Does)',
+        correctAnswer: 'Does',
+        criteria: 'الاختيار الصح Does مع she، والفعل بعده من غير s.',
       },
     },
   ],
