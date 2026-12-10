@@ -118,9 +118,14 @@ export function PlacementPage() {
             </div>
           </div>
 
-          <Button className="mt-5" size="lg" onClick={() => navigate('/dashboard')}>
-            {t('placement.continue')}
-          </Button>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button size="lg" onClick={() => navigate('/dashboard')}>
+              {t('placement.continue')}
+            </Button>
+            <Button size="lg" variant="ghost" loading={loading} onClick={loadQuestions}>
+              {t('placement.retake')}
+            </Button>
+          </div>
         </Card>
 
         {result.review ? <Card>
