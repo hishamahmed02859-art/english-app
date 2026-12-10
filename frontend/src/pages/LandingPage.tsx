@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen, Briefcase, CheckCircle2, Mic, Sparkles, Table2 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { useAuth } from '../contexts/AuthContext';
+import { usePageMeta } from '../lib/usePageMeta';
 import { Navigate } from 'react-router-dom';
 
 /** The levels as they actually exist in the curriculum, with their real lesson counts. */
@@ -22,6 +23,7 @@ export function LandingPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  usePageMeta(t('seo.homeTitle'), t('seo.homeDescription'), '/');
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
 

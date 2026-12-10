@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Send } from 'lucide-react';
 import { Button } from '../components/Button';
 import { apiErrorMessage } from '../lib/api';
 import { feedbackApi } from '../lib/endpoints';
+import { usePageMeta } from '../lib/usePageMeta';
 
 /**
  * The route a stranger has when he cannot register: no account, no email required,
@@ -18,6 +19,7 @@ export function PublicFeedbackPage() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  usePageMeta(t('seo.contactTitle'), t('seo.contactDescription'), '/contact');
 
   const submit = async () => {
     if (message.trim().length < 3) {

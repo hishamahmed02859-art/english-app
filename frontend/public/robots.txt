@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+
+# The public pages are the only thing a crawler should keep.
+Disallow: /dashboard
+Disallow: /placement
+Disallow: /tutor
+Disallow: /roleplay
+Disallow: /practice
+Disallow: /levels
+Disallow: /lessons/
+Disallow: /vocabulary
+Disallow: /profile
+Disallow: /feedback
+Disallow: /admin
+Disallow: /exam/
+Disallow: /forgot-password
+Disallow: /api/
+
+Sitemap: https://english-app-hisham-fff5.vercel.app/sitemap.xml

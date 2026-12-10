@@ -635,5 +635,17 @@
     "another": "Send another message",
     "privacyNote": "What you write is used to reply to you and nothing else, and it is not passed to anyone else.",
     "stuck": "Cannot sign in, or a problem with your account? Write to us without an account"
+  },
+  "seo": {
+    "homeTitle": "Learn English from zero to C1, explained in Arabic",
+    "homeDescription": "A full English curriculum for Arabic speakers, A0 to C1: short lessons at a slow speed, exercises, a placement test, and a mic conversation that corrects you. Completely free.",
+    "aboutTitle": "About | English from Zero",
+    "aboutDescription": "The method behind the app, how the vocabulary is ordered by CEFR from Oxford 3000 and 5000, and why every wrong answer is explained.",
+    "privacyTitle": "Privacy | English from Zero",
+    "privacyDescription": "What we store and what we do not: no card details, no ads, and voice processed on your own device.",
+    "termsTitle": "Terms | English from Zero",
+    "termsDescription": "Short and plain terms for using the free app.",
+    "contactTitle": "Feedback or a problem | English from Zero",
+    "contactDescription": "Write to us without creating an account, and leave an email if you want a reply."
   }
 }

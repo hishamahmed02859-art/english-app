@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
+import { usePageMeta } from '../lib/usePageMeta';
 
 type Kind = 'about' | 'privacy' | 'terms';
 
@@ -17,6 +18,7 @@ const BRAND_NAME = '';
  */
 export function InfoPage({ kind }: { kind: Kind }) {
   const { t } = useTranslation();
+  usePageMeta(t(`seo.${kind}Title`), t(`seo.${kind}Description`), `/${kind}`);
   const items = (t(`legal.${kind}.items`, { returnObjects: true }) as unknown) as string[];
   const list = Array.isArray(items) ? items : [];
 
