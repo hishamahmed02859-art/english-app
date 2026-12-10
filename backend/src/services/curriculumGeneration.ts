@@ -93,16 +93,27 @@ export async function generateLevelLessons(
     }
 
     try {
-      const payload = await chatJSON<unknown>(
-        [
-          systemMessage(
-            CURRICULUM_LESSON_AGENT(level, lesson.order, lesson.titleAr, lesson.titleEn, lesson.focus, taught),
-          ),
-          userMessage('اكتب الدرس الآن بالشكل المطلوب.'),
-        ],
-        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 3600 },
-      );
-      const parsed = answerSchema.parse(payload);
+      let parsed: z.infer<typeof answerSchema> | null = null;
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const payload = await chatJSON<unknown>(
+          [
+            systemMessage(
+              CURRICULUM_LESSON_AGENT(level, lesson.order, lesson.titleAr, lesson.titleEn, lesson.focus, taught),
+            ),
+            userMessage(
+              attempt === 1
+                ? 'اكتب الدرس الآن بالشكل المطلوب.'
+                : 'الدرس اللي فات كان قصير أوي. اكتبه تاني بشكل أطول وأوضح، بكل الأقسام والحد الأدنى من السطور، ومن غير أي رموز ماركداون.',
+            ),
+          ],
+          { temperature: attempt === 1 ? 0.6 : 0.7, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 3600 },
+        );
+        const candidate = answerSchema.parse(payload);
+        parsed = candidate;
+        const longEnough = candidate.content_ar.length >= 700 && candidate.content_en.length >= 700;
+        if (longEnough || attempt === 2) break;
+      }
+      if (!parsed) throw new Error('The lesson came back empty');
 
       const inserted = await query<{ id: number }>(
         `INSERT INTO lessons
