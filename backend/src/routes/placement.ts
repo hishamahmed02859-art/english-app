@@ -78,6 +78,25 @@ async function generateWithAi(): Promise<PlacementQuestion[]> {
   );
 }
 
+const PLACEMENT_DRAW: Array<{ level: CefrLevel; count: number }> = [
+  { level: 'A0', count: 4 },
+  { level: 'A1', count: 4 },
+  { level: 'A2', count: 4 },
+  { level: 'B1', count: 4 },
+  { level: 'B2', count: 2 },
+  { level: 'C1', count: 2 },
+];
+
+function drawFromBank(): PlacementQuestion[] {
+  const pool = PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest);
+  const picked: Array<Omit<PlacementQuestion, 'id'>> = [];
+  for (const { level, count } of PLACEMENT_DRAW) {
+    const inLevel = shuffle(pool.filter((question) => question.level === level));
+    picked.push(...inLevel.slice(0, count));
+  }
+  return normalise(picked.map(shuffleOptions));
+}
+
 async function buildQuestionSet(): Promise<QuestionSet> {
   if (aiConfigured) {
     try {
@@ -101,9 +120,7 @@ async function buildQuestionSet(): Promise<QuestionSet> {
 
   if (!aiConfigured) console.warn('[placement] AI is not configured; using the built-in question bank');
   return {
-    questions: normalise(
-      shuffle(PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest)).map(shuffleOptions),
-    ),
+    questions: drawFromBank(),
     source: 'fallback',
     createdAt: Date.now(),
   };
@@ -144,7 +161,7 @@ function toAnswerIndex(question: PlacementQuestion, answer: number | string): nu
 }
 
 function decideLevel(perLevel: Map<CefrLevel, { correct: number; total: number }>): CefrLevel {
-  let determined: CefrLevel = 'A1';
+  let determined: CefrLevel = 'A0';
   for (const level of CEFR_ORDER) {
     const stats = perLevel.get(level);
     if (!stats || stats.total === 0) break;
