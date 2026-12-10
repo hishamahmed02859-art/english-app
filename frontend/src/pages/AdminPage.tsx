@@ -202,7 +202,7 @@ export function AdminPage() {
                     {item.userEmail} · {new Date(item.createdAt).toLocaleString('en-GB')}
                   </span>
                 </div>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{item.message}</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700" dir="auto">{item.message}</p>
                 {item.page ? (
                   <p className="mt-1 text-xs text-slate-400" dir="ltr">
                     {t('feedback.from')} {item.page}

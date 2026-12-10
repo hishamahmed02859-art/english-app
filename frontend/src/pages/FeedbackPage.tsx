@@ -111,8 +111,9 @@ export function FeedbackPage() {
           onChange={(event) => setMessage(event.target.value)}
           rows={4}
           maxLength={2000}
+          dir="auto"
           placeholder={t('feedback.placeholder')}
-          className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-brand-500"
+          className="w-full break-words rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-brand-500"
         />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-slate-400">
@@ -148,7 +149,7 @@ export function FeedbackPage() {
                     {new Date(item.createdAt).toLocaleDateString(isArabic ? 'ar-EG' : 'en-GB')} · {statusLabel(item.status)}
                   </span>
                 </div>
-                <p className="whitespace-pre-wrap text-sm text-slate-700">{item.message}</p>
+                <p className="whitespace-pre-wrap break-words text-sm text-slate-700" dir="auto">{item.message}</p>
                 <div className="flex justify-end">
                   <button
                     type="button"
