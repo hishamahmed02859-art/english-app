@@ -1,0 +1,147 @@
+import { z } from 'zod';
+import { query } from '../config/db';
+import { aiBudgetSnapshot, chatJSON } from './aiService';
+import { CURRICULUM_LESSON_AGENT, JSON_ONLY_REMINDER, systemMessage, userMessage } from './prompts';
+import { PLAN } from '../data/curriculum/planData';
+
+export type GenerationSummary = {
+  level: string;
+  generated: number;
+  remaining: number;
+  stoppedReason: string | null;
+  titles: string[];
+  budget: { requests: number; tokens: number };
+};
+
+const answerSchema = z.object({
+  content_ar: z.string().min(20),
+  content_en: z.string().min(20),
+  task_prompt_ar: z.string().min(3),
+  task_prompt_en: z.string().min(3),
+  task_type: z.enum(['writing', 'speaking', 'quiz']).default('writing'),
+  ai_grading_criteria: z.string().min(3),
+});
+
+function normaliseTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Writes the next lessons of a level straight into the database, in plan order,
+ * skipping anything the level already teaches. Runs a handful per request so a
+ * batch never sits on one long HTTP call, and stops before the shared free-tier
+ * allowance is spent.
+ */
+export async function generateLevelLessons(
+  levelCode: string,
+  count: number,
+  gapMs: number,
+): Promise<GenerationSummary> {
+  const level = levelCode.toUpperCase();
+  const planned = PLAN[level] ?? [];
+  const budgetStart = aiBudgetSnapshot();
+  const summary: GenerationSummary = {
+    level,
+    generated: 0,
+    remaining: planned.length,
+    stoppedReason: null,
+    titles: [],
+    budget: { requests: budgetStart.requests, tokens: budgetStart.tokens },
+  };
+
+  const levelRow = await query<{ id: number }>('SELECT id FROM levels WHERE code = $1', [level]);
+  if (levelRow.rows.length === 0) {
+    summary.stoppedReason = `Level ${level} was not found`;
+    return summary;
+  }
+  const levelId = levelRow.rows[0].id;
+
+  const existing = await query<{ title_ar: string; title_en: string; "order": number }>(
+    'SELECT title_ar, title_en, "order" FROM lessons WHERE level_id = $1 ORDER BY "order" ASC',
+    [levelId],
+  );
+  const taughtTitles = new Set(existing.rows.map((row) => normaliseTitle(row.title_en)));
+  let nextOrder = existing.rows.reduce((max, row) => Math.max(max, row.order), 0) + 1;
+  const taught: string[] = existing.rows.map((row) => `${row.title_ar} (${row.title_en})`);
+
+  const pending = planned.filter((lesson) => !taughtTitles.has(normaliseTitle(lesson.titleEn)));
+  summary.remaining = pending.length;
+
+  let failures = 0;
+
+  for (const lesson of pending) {
+    if (summary.generated >= count) break;
+
+    const budget = aiBudgetSnapshot();
+    summary.budget = { requests: budget.requests, tokens: budget.tokens };
+    if (budget.requests > 850) {
+      summary.stoppedReason = 'Daily request allowance is nearly used up';
+      break;
+    }
+    if (failures >= 2) {
+      summary.stoppedReason = 'Two failures in a row, stopping here';
+      break;
+    }
+
+    try {
+      const payload = await chatJSON<unknown>(
+        [
+          systemMessage(
+            CURRICULUM_LESSON_AGENT(level, lesson.order, lesson.titleAr, lesson.titleEn, lesson.focus, taught),
+          ),
+          userMessage('اكتب الدرس الآن بالشكل المطلوب.'),
+        ],
+        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 900 },
+      );
+      const parsed = answerSchema.parse(payload);
+
+      const inserted = await query<{ id: number }>(
+        `INSERT INTO lessons
+           (level_id, title_ar, title_en, content_ar, content_en, video_id,
+            video_start_sec, video_end_sec, "order", is_locked, source)
+         VALUES ($1,$2,$3,$4,$5,'nSrjNHK6slw',0,0,$6,$7,'long-track')
+         RETURNING id`,
+        [
+          levelId,
+          lesson.titleAr,
+          lesson.titleEn,
+          parsed.content_ar,
+          parsed.content_en,
+          nextOrder,
+          nextOrder > 1,
+        ],
+      );
+      const lessonId = inserted.rows[0].id;
+
+      await query(
+        `INSERT INTO tasks (lesson_id, type, prompt_ar, prompt_en, correct_answer, ai_grading_criteria)
+         VALUES ($1,$2,$3,$4,NULL,$5)`,
+        [lessonId, parsed.task_type, parsed.task_prompt_ar, parsed.task_prompt_en, parsed.ai_grading_criteria],
+      );
+
+      nextOrder += 1;
+      summary.generated += 1;
+      summary.titles.push(lesson.titleEn);
+      taught.push(`${lesson.titleAr} (${lesson.titleEn})`);
+      failures = 0;
+    } catch (error) {
+      failures += 1;
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(`[curriculum] ${level} ${lesson.titleEn} failed: ${reason}`);
+    }
+
+    if (gapMs > 0) await sleep(gapMs);
+  }
+
+  const after = aiBudgetSnapshot();
+  summary.budget = { requests: after.requests, tokens: after.tokens };
+  summary.remaining = pending.length - summary.generated;
+  return summary;
+}

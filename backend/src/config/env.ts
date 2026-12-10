@@ -19,6 +19,7 @@ const envSchema = z.object({
   YOUTUBE_VIDEO_ID: z.string().min(1).default('nSrjNHK6slw'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   ADMIN_EMAILS: z.string().optional().default(''),
+  CURRICULUM_TOKEN: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
