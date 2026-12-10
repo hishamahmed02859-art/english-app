@@ -15,7 +15,7 @@ const aiLessonSchema = z.object({
   content_en: z.string().min(40),
   task_prompt_ar: z.string().min(5),
   task_prompt_en: z.string().min(5),
-  task_type: z.enum(['writing', 'speaking', 'quiz']),
+  task_type: z.enum(['writing', 'speaking', 'reading', 'listening', 'quiz']),
   ai_grading_criteria: z.string().min(5),
 });
 
@@ -26,7 +26,7 @@ interface LessonOverride {
   contentEn: string;
   taskPromptAr: string;
   taskPromptEn: string;
-  taskType: 'writing' | 'speaking' | 'quiz';
+  taskType: 'writing' | 'speaking' | 'reading' | 'listening' | 'quiz';
   criteria: string;
   startSec: number;
   endSec: number;

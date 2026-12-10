@@ -205,11 +205,11 @@ Examples: What is your name? Who is he? Where are you from? When is your birthda
 Question order: question word + verb + subject. Where are you from?
 Practise: ask four questions about someone you know.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب 4 أسئلة بأدوات السؤال الأربعة، وكل سؤال عن شخص حقيقي تعرفه.',
-        promptEn: 'Write four questions with the four question words, each about a real person you know.',
+        type: 'reading',
+        promptAr: "اقرأ النص القصير ده وجاوب على السؤالين: This is Ali. Ali is ten years old. He has a small cat. The cat is white and it likes milk. How old is Ali? What colour is the cat?",
+        promptEn: "Read this short text and answer the two questions: This is Ali. Ali is ten years old. He has a small cat. The cat is white and it likes milk. How old is Ali? What colour is the cat?",
         correctAnswer: null,
-        criteria: 'ترتيب السؤال الصحيح، واستخدام أداة السؤال المناسبة للمعنى.',
+        criteria: "قراءة صحيحة للنص، وإجابتين صحيحتين: علي عنده عشر سنين، والقطة لونها أبيض.",
       },
     },
     {
@@ -243,11 +243,11 @@ Every sentence has a subject, a verb and the rest.
 After reading, cover the sentence and write it from memory.
 That is the most important exercise at this level: read it, understand it, write it.`,
       task: {
-        type: 'writing',
-        promptAr: 'اقرا الفقرة بصوت عالي، وبعدين اكتبها من الذاكرة من غير ما تبص.',
-        promptEn: 'Read the paragraph out loud, then write it from memory without looking.',
-        correctAnswer: 'My name is Ali. I am twenty years old. I am from Egypt. I am a student.',
-        criteria: 'دقة الكتابة من الذاكرة، وصحة فعل to be مع كل ضمير، والإملاء.',
+        type: 'listening',
+        promptAr: "شغل مقطع الدرس واسمع أول دقيقة، وبعدين اكتب 3 كلمات إنجليزية سمعتها.",
+        promptEn: "Play your lesson clip and listen to the first minute, then write three English words you heard.",
+        correctAnswer: null,
+        criteria: "ذكر كلمات موجودة فعلًا في المقطع، ومحاولة كتابة صحيحة قدر الإمكان.",
       },
     },
   ],

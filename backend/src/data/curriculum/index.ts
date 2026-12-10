@@ -24,7 +24,7 @@ interface GeneratedLesson extends PlanLesson {
   contentEn: string;
   taskPromptAr: string;
   taskPromptEn: string;
-  taskType: 'writing' | 'speaking' | 'quiz';
+  taskType: 'writing' | 'speaking' | 'reading' | 'listening' | 'quiz';
   criteria: string;
 }
 

@@ -115,11 +115,11 @@ Useful verbs: claim, deny, announce, warn, reveal.
 Telling fact from opinion matters when you read the news.
 Practise: summarise a story you read today in three sentences with a clear source.`,
       task: {
-        type: 'writing',
-        promptAr: 'لخّص خبر قرأته أو سمعته في 3 جمل، واستخدم according to و claim أو deny.',
-        promptEn: 'Summarise a news story in three sentences using according to and claim or deny.',
+        type: 'reading',
+        promptAr: "اقرأ النص وجاوب: The city council has announced that the old tram line will be restored next year. Supporters say it will cut traffic and pollution, while critics point out that the work will close two main streets for months. The council replies that the disruption is temporary and that the line will carry 40,000 passengers a day. What do supporters say the tram will do? What is the critics concern?",
+        promptEn: "Read the text and answer: The city council has announced that the old tram line will be restored next year. Supporters say it will cut traffic and pollution, while critics point out that the work will close two main streets for months. The council replies that the disruption is temporary and that the line will carry 40,000 passengers a day. What do supporters say the tram will do? What is the critics concern?",
         correctAnswer: null,
-        criteria: 'وضوح التلخيص، ونسبة الكلام لمصدره، والتفريق بين الخبر والرأي.',
+        criteria: "إجابتين صحيحتين: هيقلل الزحمة والتلوث، والاعتراض إن الشغل هيقفل شارعين رئيسيين شهور.",
       },
     },
     {
@@ -138,11 +138,11 @@ Linkers: However, Therefore, Moreover, In contrast, As a result.
 The conclusion summarises without adding new ideas.
 Practise: write a 150-word essay on whether online learning matches classroom learning.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب مقال 150 كلمة: هل التعليم أونلاين بنفس جودة التعليم الحضوري؟ استخدم topic sentences وروابط.',
-        promptEn: 'Write a 150-word essay: does online learning match classroom learning? Use topic sentences and linkers.',
+        type: 'listening',
+        promptAr: "اسمع 3 دقايق من المقطع، وبعدين لخص اللي سمعته في 3 جمل من غير ما ترجع للنص.",
+        promptEn: "Listen to three minutes of the clip, then summarise what you heard in three sentences without re-reading the text.",
         correctAnswer: null,
-        criteria: 'وجود مقدمة بموقف واضح، فقرات منظمة، روابط صحيحة، وخاتمة تلخص.',
+        criteria: "تلخيص دقيق في 3 جمل، من غير نسخ حرفي من النص.",
       },
     },
   ],

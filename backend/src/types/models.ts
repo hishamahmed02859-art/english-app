@@ -64,7 +64,7 @@ export interface LessonRow {
 export interface TaskRow {
   id: number;
   lesson_id: number;
-  type: 'writing' | 'speaking' | 'quiz';
+  type: 'writing' | 'speaking' | 'reading' | 'listening' | 'quiz';
   prompt_ar: string;
   prompt_en: string;
   correct_answer: string | null;

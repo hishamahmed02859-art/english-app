@@ -45,7 +45,7 @@ export const schemaStatements: string[] = [
   `CREATE TABLE tasks (
     id SERIAL PRIMARY KEY,
     lesson_id INT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
-    type VARCHAR(20) NOT NULL CHECK (type IN ('writing','speaking','quiz')),
+    type VARCHAR(20) NOT NULL CHECK (type IN ('writing','speaking','reading','listening','quiz')),
     prompt_ar TEXT NOT NULL,
     prompt_en TEXT NOT NULL,
     correct_answer TEXT,

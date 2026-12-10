@@ -21,7 +21,7 @@ const answerSchema = z.object({
   task_prompt_en: z.string().min(3),
   content_extra_ar: z.string().default(''),
   content_extra_en: z.string().default(''),
-  task_type: z.enum(['writing', 'speaking', 'quiz']).default('writing'),
+  task_type: z.enum(['writing', 'speaking', 'reading', 'listening', 'quiz']).default('writing'),
   ai_grading_criteria: z.string().min(3),
 });
 

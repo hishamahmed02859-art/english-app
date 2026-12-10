@@ -124,7 +124,7 @@ const lessonBody = z.object({
   contentEn: z.string().optional(),
   taskPromptAr: z.string().optional(),
   taskPromptEn: z.string().optional(),
-  taskType: z.enum(['writing', 'speaking', 'quiz']).default('writing'),
+  taskType: z.enum(['writing', 'speaking', 'reading', 'listening', 'quiz']).default('writing'),
   criteria: z.string().optional(),
 });
 
@@ -135,7 +135,7 @@ const generatedSchema = z.object({
   content_en: z.string().min(20),
   task_prompt_ar: z.string().min(3),
   task_prompt_en: z.string().min(3),
-  task_type: z.enum(['writing', 'speaking', 'quiz']).default('writing'),
+  task_type: z.enum(['writing', 'speaking', 'reading', 'listening', 'quiz']).default('writing'),
   ai_grading_criteria: z.string().min(3),
 });
 

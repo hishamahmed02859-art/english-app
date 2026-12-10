@@ -25,11 +25,11 @@ Questions: Do you have any brothers? How many sisters do you have?
 Answers: Yes, I do. / No, I don't. I have one brother.
 Now say three sentences about your family.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب 3 جمل عن عيلتك باستخدام have أو has، وجملة واحدة فيها ملكية بـ \'s.',
-        promptEn: "Write three sentences about your family with have or has, and one sentence using 's.",
+        type: 'reading',
+        promptAr: "اقرأ النص وجاوب: My name is Mona. I live in a small flat in Cairo with my mother and my two brothers. There is a kitchen, a bathroom and two bedrooms. My favourite room is the kitchen because I like cooking. Who does Mona live with? Why does she like the kitchen?",
+        promptEn: "Read the text and answer: My name is Mona. I live in a small flat in Cairo with my mother and my two brothers. There is a kitchen, a bathroom and two bedrooms. My favourite room is the kitchen because I like cooking. Who does Mona live with? Why does she like the kitchen?",
         correctAnswer: null,
-        criteria: 'استخدام have/has صح مع الضمير، وملكية بـ \'s، وجمل كاملة بحرف كبير في البداية ونقطة في الآخر.',
+        criteria: "إجابتين صحيحتين: بتعيش مع أمها وأخوها، وبتحب المطبخ لأنها بتحب الطبخ.",
       },
     },
     {
@@ -94,11 +94,11 @@ can never changes: he can, not he cans.
 For a polite request: Can you help me, please?
 Write four things you can do and one thing you can't.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب 4 جمل بـ can عن حاجات بتقدر تعملها، وجملة واحدة بـ can\'t.',
-        promptEn: "Write four sentences with can about things you can do, and one sentence with can't.",
+        type: 'listening',
+        promptAr: "اسمع أول دقيقة من مقطع الدرس من غير ما تبص على الشاشة، وبعدين اكتب الجملة اللي فهمتها.",
+        promptEn: "Listen to the first minute of your lesson clip without looking at the screen, then write the sentence you understood.",
         correctAnswer: null,
-        criteria: 'can + فعل مجرد من غير to، واستخدام can\'t صح، و4 جمل كاملة على الأقل.',
+        criteria: "جملة قريبة من اللي في المقطع، ومعنى واضح.",
       },
     },
     {

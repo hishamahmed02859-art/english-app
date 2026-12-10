@@ -1,6 +1,6 @@
 import type { CefrLevel } from '../../types/models';
 
-export type TaskType = 'writing' | 'speaking' | 'quiz';
+export type TaskType = 'writing' | 'speaking' | 'reading' | 'listening' | 'quiz';
 
 export interface SeedTask {
   type: TaskType;

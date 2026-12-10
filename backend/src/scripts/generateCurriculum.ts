@@ -35,7 +35,7 @@ interface GeneratedLesson {
   contentEn: string;
   taskPromptAr: string;
   taskPromptEn: string;
-  taskType: 'writing' | 'speaking' | 'quiz';
+  taskType: 'writing' | 'speaking' | 'reading' | 'listening' | 'quiz';
   criteria: string;
 }
 
@@ -44,7 +44,7 @@ const answerSchema = z.object({
   content_en: z.string().min(20),
   task_prompt_ar: z.string().min(3),
   task_prompt_en: z.string().min(3),
-  task_type: z.enum(['writing', 'speaking', 'quiz']).default('writing'),
+  task_type: z.enum(['writing', 'speaking', 'reading', 'listening', 'quiz']).default('writing'),
   ai_grading_criteria: z.string().min(3),
 });
 

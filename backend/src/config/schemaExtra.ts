@@ -4,6 +4,8 @@
  * exactly as specified; nothing here alters those tables.
  */
 export const extraSchemaStatements: string[] = [
+  `ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_type_check`,
+  `ALTER TABLE tasks ADD CONSTRAINT tasks_type_check CHECK (type IN ('writing','speaking','reading','listening','quiz'))`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMP`,
   `CREATE TABLE IF NOT EXISTS email_codes (
     id SERIAL PRIMARY KEY,

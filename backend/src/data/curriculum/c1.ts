@@ -117,11 +117,11 @@ Conditional trading: If you can commit to twelve months, we can reduce the price
 Ask before you object: What matters most to you here?
 Practise: write a short negotiation over the price of a service.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب تفاوض قصير (5 سطور) على سعر خدمة: عرض، اعتراض، وسؤال عن الأولويات، ثم حل وسط.',
-        promptEn: 'Write a short five-line negotiation over a service price: offer, objection, a question about priorities, then a compromise.',
+        type: 'reading',
+        promptAr: "اقرأ النص وجاوب: The idea that talent is fixed has been challenged by a large body of research. Deliberate practice, feedback and a willingness to fail repeatedly appear to matter more than early aptitude, although the researchers caution that no single factor explains exceptional performance. What appears to matter more than early aptitude? What caution do the researchers add?",
+        promptEn: "Read the text and answer: The idea that talent is fixed has been challenged by a large body of research. Deliberate practice, feedback and a willingness to fail repeatedly appear to matter more than early aptitude, although the researchers caution that no single factor explains exceptional performance. What appears to matter more than early aptitude? What caution do the researchers add?",
         correctAnswer: null,
-        criteria: 'استخدام لغة تفاوض مهنية، وجود تبادل مشروط، ووصول لحل واضح.',
+        criteria: "إجابتين صحيحتين: التدريب المتعمد والتغذية الراجعة والاستعداد للفشل، والتحذير إن مفيش عامل واحد بيفسر الأداء الاستثنائي.",
       },
     },
     {
@@ -138,11 +138,11 @@ Know the difference: theme is the big idea; subject is what it is about.
 Culture matters: the language is full of cultural references, and reading them is part of understanding.
 Practise: write a short analytical paragraph on a story or film, naming the theme and one stylistic device.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب فقرة تحليل قصيرة (5 سطور) لفيلم أو رواية: الفكرة الأساسية، وسيلة أسلوبية واحدة، ودليل من العمل.',
-        promptEn: 'Write a five-line analysis of a film or novel: the main theme, one stylistic device, and evidence from the work.',
+        type: 'listening',
+        promptAr: "اسمع المقطع كامل مرة واحدة، وبعدين اكتب 4 جمل فيها رأيك في الحجة اللي سمعتها.",
+        promptEn: "Listen to the clip once, then write four sentences giving your view of the argument you heard.",
         correctAnswer: null,
-        criteria: 'وضوح الفكرة، صحة المصطلح الأسلوبي، وجود دليل من العمل.',
+        criteria: "4 جمل مترابطة، فيها موقف واضح وسبب، ولغة مناسبة للمستوى.",
       },
     },
   ],

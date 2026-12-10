@@ -92,11 +92,11 @@ Polite phrases: That's all, thanks. It was delicious.
 Useful words: half price, ten percent off, change.
 Practise: write a short dialogue between you and a waiter.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب حوار قصير (4 سطور) في مطعم: اطلب أكلة، اسأل عن الحساب، واشكر.',
-        promptEn: 'Write a short four-line dialogue in a restaurant: order a dish, ask for the bill, and thank the waiter.',
+        type: 'reading',
+        promptAr: "اقرأ النص وجاوب: Last Saturday Sara went to the market with her father. They bought bread, cheese and fruit. Then it started to rain, so they went home early and watched a film. What did they buy? Why did they go home early?",
+        promptEn: "Read the text and answer: Last Saturday Sara went to the market with her father. They bought bread, cheese and fruit. Then it started to rain, so they went home early and watched a film. What did they buy? Why did they go home early?",
         correctAnswer: null,
-        criteria: 'استخدام صيغ الطلب المهذبة (I\'d like / Can I have)، ومناسبة الحوار للموقف.',
+        criteria: "إجابتين صحيحتين: اشتروا عيش وجبنة وفاكهة، ورجعوا بدري عشان نزل مطر.",
       },
     },
     {
@@ -138,11 +138,11 @@ Negatives: I won't forget. I'm not going to eat now.
 Time markers: tomorrow, next week, tonight, in two days.
 Practise: write your plan for tomorrow with going to, and a quick decision with will.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب 3 جمل عن خططك الأسبوع الجاي بـ going to، وجملة واحدة عن قرار سريع بـ will.',
-        promptEn: 'Write three sentences about next week using going to, and one quick decision using will.',
+        type: 'listening',
+        promptAr: "شغل المقطع واسمع الحوار، وبعدين اكتب 3 جمل عن اللي حصل.",
+        promptEn: "Play the clip, listen to the conversation, then write three sentences about what happened.",
         correctAnswer: null,
-        criteria: 'التفريق بين will و going to، وصحة تركيب الفعل بعدهم.',
+        criteria: "3 جمل مفهومة مرتبطة بالمقطع، وزمن ماضٍ صحيح.",
       },
     },
   ],

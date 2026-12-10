@@ -115,11 +115,11 @@ Advice: You should rest. You shouldn't eat late. Take this medicine twice a day.
 Vocabulary: prescription, pharmacy, fever, cough, allergy.
 Practise: describe your symptoms to a doctor in three sentences.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب حوار قصير عند الدكتور: اشرح الأعراض، والدكتور ينصحك باستخدام should / shouldn\'t.',
-        promptEn: "Write a short dialogue at the doctor: describe your symptoms and let the doctor advise you with should and shouldn't.",
+        type: 'reading',
+        promptAr: "اقرأ النص وجاوب: Many people in Cairo now work from home two days a week. They save the time they used to spend travelling, but some say they work longer hours because the office is always in the next room. What do workers save? What problem do some of them report?",
+        promptEn: "Read the text and answer: Many people in Cairo now work from home two days a week. They save the time they used to spend travelling, but some say they work longer hours because the office is always in the next room. What do workers save? What problem do some of them report?",
         correctAnswer: null,
-        criteria: 'استخدام مفردات الصحة، وصحة should/shouldn\'t، ووضوح الحوار.',
+        criteria: "إجابتين صحيحتين: بيوفروا وقت المواصلات، وبعضهم بيشتغل ساعات أطول.",
       },
     },
     {
@@ -140,11 +140,11 @@ Closing: Best regards, then your name.
 Keep one idea per line and avoid slang in work email.
 Practise: write an email asking to reschedule a meeting.`,
       task: {
-        type: 'writing',
-        promptAr: 'اكتب إيميل شغل قصير تطلب فيه تأجيل اجتماع أسبوع لأسبوع، مع تحية وخاتمة مناسبة.',
-        promptEn: 'Write a short work email asking to postpone a meeting by one week, with a proper greeting and closing.',
+        type: 'listening',
+        promptAr: "اسمع دقيقة من المقطع من غير ترجمة، وبعدين اكتب فكرة رئيسية واحدة وسببين سمعتهم.",
+        promptEn: "Listen to a minute of the clip without subtitles, then write one main idea and two reasons you heard.",
         correctAnswer: null,
-        criteria: 'بنية الإيميل المحترم، ووضوح الطلب، وصحة الصيغ المهذبة (Could you please / I would appreciate).',
+        criteria: "فكرة رئيسية واضحة وسببين مرتبطين بالمقطع.",
       },
     },
   ],
