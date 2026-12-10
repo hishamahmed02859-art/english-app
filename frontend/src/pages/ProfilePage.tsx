@@ -122,7 +122,7 @@ export function ProfilePage() {
           </div>
           <div className="flex items-center justify-between text-sm">
             <span className="font-semibold text-slate-500">{t('profile.yourXp')}</span>
-            <span className="font-semibold text-slate-800">
+            <span className="font-semibold text-slate-800" dir="ltr">
               {user.xp} {t('common.xp')}
             </span>
           </div>
