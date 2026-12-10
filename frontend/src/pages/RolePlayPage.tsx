@@ -7,9 +7,11 @@ import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Modal } from '../components/Modal';
+import { VoiceButtons, VoiceInterimBubble, VoiceStatus } from '../components/VoiceControls';
 import { apiErrorMessage } from '../lib/api';
 import { roleplayApi } from '../lib/endpoints';
 import { speak } from '../lib/speech';
+import { useLiveVoice } from '../lib/useLiveVoice';
 import type { RoleplayFeedback, RoleplayField } from '../lib/types';
 
 interface Bubble {
@@ -38,6 +40,10 @@ export function RolePlayPage() {
   const [feedback, setFeedback] = useState<RoleplayFeedback | null>(null);
   const [error, setError] = useState('');
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const sendingRef = useRef(false);
+  const sendRef = useRef<(text: string, spoken?: boolean) => void>(() => {});
+  // The same voice loop as the tutor chat, from the same implementation.
+  const voice = useLiveVoice((text) => sendRef.current(text, true));
 
   useEffect(() => {
     const load = async () => {
@@ -77,32 +83,50 @@ export function RolePlayPage() {
     }
   }, [field, mode, goal]);
 
+  const sendText = useCallback(
+    async (raw: string, spoken = false) => {
+      const text = raw.trim();
+      if (!text || !sessionId || sendingRef.current) return;
+      voice.hold();
+      setInput('');
+      setError('');
+      setMessages((current) => [...current, { id: `u-${Date.now()}`, role: 'user', text }]);
+      setSending(true);
+      sendingRef.current = true;
+      try {
+        const data = await roleplayApi.send(sessionId, text);
+        setMessages((current) => [
+          ...current,
+          {
+            id: `a-${Date.now()}`,
+            role: 'assistant',
+            text: data.reply,
+            translationAr: data.translationAr,
+            correctionAr: data.correctionAr,
+            correctionEn: data.correctionEn,
+          },
+        ]);
+        setSending(false);
+        sendingRef.current = false;
+        if (spoken) voice.speakAnswer(data.reply, data.correctionEn);
+        else voice.resume();
+      } catch (caught) {
+        setError(apiErrorMessage(caught));
+        setSending(false);
+        sendingRef.current = false;
+        voice.resume();
+      }
+    },
+    [sessionId, voice],
+  );
+
+  sendRef.current = (text, spoken) => {
+    void sendText(text, spoken);
+  };
+
   const send = async (event: FormEvent) => {
     event.preventDefault();
-    const text = input.trim();
-    if (!text || !sessionId) return;
-    setInput('');
-    setError('');
-    setMessages((current) => [...current, { id: `u-${Date.now()}`, role: 'user', text }]);
-    setSending(true);
-    try {
-      const data = await roleplayApi.send(sessionId, text);
-      setMessages((current) => [
-        ...current,
-        {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
-          text: data.reply,
-          translationAr: data.translationAr,
-          correctionAr: data.correctionAr,
-          correctionEn: data.correctionEn,
-        },
-      ]);
-    } catch (caught) {
-      setError(apiErrorMessage(caught));
-    } finally {
-      setSending(false);
-    }
+    await sendText(input);
   };
 
   const requestFeedback = async () => {
@@ -254,11 +278,15 @@ export function RolePlayPage() {
                   </div>
                 </div>
               ))}
+              <VoiceInterimBubble voice={voice} />
               {sending ? <p className="text-xs font-semibold text-slate-400">{t('roleplay.thinking')}</p> : null}
               <div ref={bottomRef} />
             </div>
 
+            <VoiceStatus voice={voice} />
+
             <form onSubmit={send} className="flex items-center gap-2 border-t border-slate-200 pt-3">
+              <VoiceButtons voice={voice} />
               <input
                 value={input}
                 onChange={(event) => setInput(event.target.value)}

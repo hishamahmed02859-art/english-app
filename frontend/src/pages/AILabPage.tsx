@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mic, MicOff, PhoneOff, Plus, Send, Volume2 } from 'lucide-react';
+import { Plus, Send, Volume2 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 
 import { ErrorBanner } from '../components/ErrorBanner';
+import { VoiceButtons, VoiceInterimBubble, VoiceStatus } from '../components/VoiceControls';
 import { apiErrorMessage } from '../lib/api';
 import { tutorApi } from '../lib/endpoints';
-import {
-  getSpeechRate,
-  primeSpeech,
-  recognitionSupport,
-  speak,
-  speechSupport,
-  startListening,
-  stopSpeaking,
-} from '../lib/speech';
+import { speak, stopSpeaking } from '../lib/speech';
+import { useLiveVoice } from '../lib/useLiveVoice';
 import type { TutorReply } from '../lib/types';
 
 interface BubbleMessage {
@@ -27,8 +21,6 @@ interface BubbleMessage {
   ar?: string;
   correctionEn?: string | null;
   correctionAr?: string | null;
-  /** Said out loud rather than typed, so the thread can show it came from the mic. */
-  spoken?: boolean;
 }
 
 const SESSION_KEY = 'tutorSessionId';
@@ -41,18 +33,10 @@ export function AILabPage() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [voiceOn, setVoiceOn] = useState(false);
-  const [interim, setInterim] = useState('');
-  const [speaking, setSpeaking] = useState(false);
-  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  const voiceOnRef = useRef(false);
   const sendingRef = useRef(false);
   const sendRef = useRef<(text: string, spoken?: boolean) => void>(() => {});
-  const listenRef = useRef<() => void>(() => {});
 
   const startChat = useCallback(async () => {
     setStarting(true);
@@ -106,44 +90,20 @@ export function AILabPage() {
     };
   }, []);
 
+  const voice = useLiveVoice((text) => sendRef.current(text, true));
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, sending, interim]);
-
-  // Leaving the page must not leave the microphone or a voice running.
-  useEffect(() => {
-    return () => {
-      voiceOnRef.current = false;
-      recognitionRef.current?.stop();
-      stopSpeaking();
-    };
-  }, []);
-
-  const speakAnswer = useCallback((reply: TutorReply, done: () => void) => {
-    const english = reply.en || reply.text;
-    setSpeaking(true);
-    speak(english, 'en-US', getSpeechRate(), () => {
-      // The correction is the part he is meant to hear again, so it follows the answer.
-      if (reply.correctionEn) {
-        speak(reply.correctionEn, 'en-US', getSpeechRate(), () => {
-          setSpeaking(false);
-          done();
-        });
-        return;
-      }
-      setSpeaking(false);
-      done();
-    });
-  }, []);
+  }, [messages, sending, voice.interim]);
 
   const sendText = useCallback(
     async (text: string, spoken = false) => {
       const trimmed = text.trim();
       if (!trimmed || !sessionId || sendingRef.current) return;
+      voice.hold();
       setInput('');
-      setInterim('');
       setError('');
-      setMessages((current) => [...current, { id: `u-${Date.now()}`, role: 'user', text: trimmed, spoken }]);
+      setMessages((current) => [...current, { id: `u-${Date.now()}`, role: 'user', text: trimmed }]);
       setSending(true);
       sendingRef.current = true;
       try {
@@ -162,102 +122,20 @@ export function AILabPage() {
         ]);
         setSending(false);
         sendingRef.current = false;
-        if (spoken) {
-          // A spoken turn stays a conversation: the answer is read out, then the mic reopens.
-          speakAnswer(data.reply, () => {
-            if (voiceOnRef.current) listenRef.current();
-          });
-          return;
-        }
-        if (voiceOnRef.current) listenRef.current();
+        if (spoken) voice.speakAnswer(data.reply.en || data.reply.text, data.reply.correctionEn);
+        else voice.resume();
       } catch (caught) {
         setError(apiErrorMessage(caught));
         setSending(false);
         sendingRef.current = false;
-        if (voiceOnRef.current) listenRef.current();
+        voice.resume();
       }
     },
-    [sessionId, speakAnswer],
+    [sessionId, voice],
   );
 
   sendRef.current = (text, spoken) => {
     void sendText(text, spoken);
-  };
-
-  const stopVoice = useCallback(() => {
-    voiceOnRef.current = false;
-    setVoiceOn(false);
-    setListening(false);
-    setInterim('');
-    setSpeaking(false);
-    recognitionRef.current?.stop();
-    recognitionRef.current = null;
-    stopSpeaking();
-  }, []);
-
-  const startListen = useCallback(() => {
-    if (!voiceOnRef.current || sendingRef.current) return;
-    const support = recognitionSupport();
-    if (!support.supported) {
-      voiceOnRef.current = false;
-      setVoiceOn(false);
-      setNotice(support.reason === 'insecure' ? t('tutor.voiceInsecure') : t('tutor.micUnsupported'));
-      return;
-    }
-    // The tutor must not hear itself answer.
-    stopSpeaking();
-    setSpeaking(false);
-    let delivered = false;
-    const recognition = startListening(
-      (finalText) => {
-        delivered = true;
-        setListening(false);
-        sendRef.current(finalText, true);
-      },
-      () => {
-        setListening(false);
-        // The microphone closing on its own is a pause, not the end of the call.
-        if (delivered || !voiceOnRef.current || sendingRef.current) return;
-        window.setTimeout(() => {
-          if (voiceOnRef.current && !sendingRef.current) listenRef.current();
-        }, 350);
-      },
-      (code) => {
-        setListening(false);
-        if (code === 'not-allowed' || code === 'service-not-allowed') {
-          setNotice(t('tutor.micBlocked'));
-          voiceOnRef.current = false;
-          setVoiceOn(false);
-          return;
-        }
-        if (code === 'network') setNotice(t('tutor.micNetwork'));
-      },
-      { lang: 'en-US', interim: setInterim, continuous: false, silent: true },
-    );
-    if (recognition) {
-      recognitionRef.current = recognition;
-      setListening(true);
-    }
-  }, [t]);
-
-  listenRef.current = startListen;
-
-  const toggleVoice = () => {
-    if (voiceOn) {
-      stopVoice();
-      return;
-    }
-    setNotice('');
-    // Must happen inside the tap: iOS only lets later speech through after this.
-    primeSpeech();
-    const support = recognitionSupport();
-    if (!support.supported) {
-      setNotice(support.reason === 'insecure' ? t('tutor.voiceInsecure') : t('tutor.micUnsupported'));
-      return;
-    }
-    voiceOnRef.current = true;
-    setVoiceOn(true);
-    startListen();
   };
 
   const send = async (event: FormEvent) => {
@@ -266,8 +144,6 @@ export function AILabPage() {
     if (!text || !sessionId) return;
     await sendText(text);
   };
-
-  const support = speechSupport();
 
   return (
     <div className="space-y-4">
@@ -333,58 +209,20 @@ export function AILabPage() {
                 </div>
               </div>
             ))}
-            {interim ? (
-              <div className="flex justify-end">
-                <div className="max-w-[85%] rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm leading-7 text-brand-800">
-                  <span dir="auto">{interim}</span>
-                </div>
-              </div>
-            ) : null}
+            <VoiceInterimBubble voice={voice} />
             {sending ? <p className="text-xs font-semibold text-slate-400">{t('tutor.thinking')}</p> : null}
             <div ref={bottomRef} />
           </div>
         )}
 
-        {voiceOn ? (
-          <div className="flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-800">
-            <span className={`h-2.5 w-2.5 rounded-full ${listening ? 'animate-ping bg-brand-600' : 'bg-brand-300'}`} />
-            {speaking ? t('tutor.speakingNow') : listening ? t('tutor.listeningNow') : t('tutor.voiceWaiting')}
-          </div>
-        ) : null}
-
-        {notice ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{notice}</p> : null}
+        <VoiceStatus voice={voice} />
 
         <p className="border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-500">
-          {voiceOn ? t('tutor.voiceHint') : t('tutor.aiNotice')}
+          {voice.active ? t('voice.hint') : t('tutor.aiNotice')}
         </p>
 
         <form onSubmit={send} className="flex items-center gap-2 pt-2">
-          <button
-            type="button"
-            onClick={toggleVoice}
-            aria-pressed={voiceOn}
-            aria-label={voiceOn ? t('tutor.micStop') : t('tutor.micStart')}
-            data-testid="voice-toggle"
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition ${
-              listening
-                ? 'bg-red-600 ring-4 ring-red-200'
-                : voiceOn
-                  ? 'bg-brand-700 ring-4 ring-brand-100'
-                  : 'bg-brand-600 hover:bg-brand-700'
-            }`}
-          >
-            {voiceOn ? <MicOff size={20} /> : <Mic size={20} />}
-          </button>
-          {voiceOn ? (
-            <button
-              type="button"
-              onClick={stopVoice}
-              aria-label={t('tutor.endVoice')}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700"
-            >
-              <PhoneOff size={16} />
-            </button>
-          ) : null}
+          <VoiceButtons voice={voice} />
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -400,10 +238,6 @@ export function AILabPage() {
             <Volume2 size={16} />
           </Button>
         </form>
-
-        {!support.synthesis ? (
-          <p className="text-[11px] font-semibold text-amber-700">{t('tutor.noVoiceOutput')}</p>
-        ) : null}
       </Card>
     </div>
   );
