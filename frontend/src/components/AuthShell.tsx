@@ -19,6 +19,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <p className="mb-5 mt-1 text-sm text-slate-500">{subtitle}</p>
           {children}
         </div>
+        <p className="mt-4 text-center text-xs leading-relaxed text-slate-500">{t('app.pilotNotice')}</p>
       </div>
     </div>
   );

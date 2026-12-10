@@ -149,7 +149,8 @@
     "speakReply": "Listen",
     "stopSpeaking": "Stop audio",
     "startHint": "Press New chat to begin",
-    "subtitleArabic": "Talk to Adam by text or voice; replies come in English, with Arabic when it is shown"
+    "subtitleArabic": "Talk to Adam by text or voice; replies come in English, with Arabic when it is shown",
+    "aiNotice": "What you type or say here is sent to the AI provider so it can reply and grade your answer. Do not enter personal details such as numbers or passwords."
   },
   "roleplay": {
     "title": "Field practice",
@@ -300,7 +301,8 @@
   },
   "app": {
     "name": "English from Zero",
-    "tagline": "A balanced A0 to C1 curriculum"
+    "tagline": "A balanced A0 to C1 curriculum",
+    "pilotNotice": "This is a free pilot. The free server sleeps when nobody is using it, so the first open can take up to a minute. If you wait a moment, the page loads by itself."
   },
   "admin": {
     "title": "Content admin",

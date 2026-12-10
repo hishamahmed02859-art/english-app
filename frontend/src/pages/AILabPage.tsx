@@ -204,7 +204,11 @@ export function AILabPage() {
           </div>
         )}
 
-        <form onSubmit={send} className="flex items-center gap-2 border-t border-slate-200 pt-3">
+        <p className="border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-500">
+          {t('tutor.aiNotice')}
+        </p>
+
+        <form onSubmit={send} className="flex items-center gap-2 pt-2">
           <Button type="button" variant={listening ? 'danger' : 'secondary'} onClick={toggleMic}>
             {listening ? <MicOff size={16} /> : <Mic size={16} />}
             {listening ? t('common.listening') : ''}
