@@ -283,3 +283,38 @@ export interface VideoChapters {
   source: 'description';
   chapters: VideoChapter[];
 }
+
+export type ExamClientItem =
+  | { id: string; kind: 'mcq'; level: string; prompt: string; options: string[] }
+  | { id: string; kind: 'spoken'; level: string; prompt: string; hintAr: string }
+  | { id: string; kind: 'listen_write'; level: string; audioText: string; hintAr: string };
+
+export interface ExamItemsResponse {
+  kind: 'placement' | 'level' | 'final';
+  level: string | null;
+  source: 'ai' | 'fallback';
+  items: ExamClientItem[];
+}
+
+export interface ExamGradedItem {
+  itemId: string;
+  kind: 'mcq' | 'spoken' | 'listen_write';
+  level: string;
+  correct: boolean;
+  skipped: boolean;
+  graded: boolean;
+  why: string;
+  modelAnswer: string;
+  givenAnswer: string;
+}
+
+export interface ExamResponse {
+  kind: 'placement' | 'level' | 'final';
+  level: string | null;
+  correctCount: number;
+  total: number;
+  scorePercent: number;
+  items: ExamGradedItem[];
+  source: 'ai' | 'fallback';
+  flags: { gateNextLevelOnExam: boolean; retakesUnlimited: boolean; freshItemsOnRetake: boolean };
+}

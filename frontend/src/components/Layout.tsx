@@ -15,6 +15,7 @@ import {
   Star,
   UserRound,
   MessageSquarePlus,
+  ClipboardCheck,
 } from 'lucide-react';
 import { ArabicToggle } from './ArabicToggle';
 import { SpeechRate } from './SpeechRate';
@@ -28,6 +29,7 @@ const navItems = [
   { to: '/roleplay', key: 'nav.roleplay', icon: MessagesSquare },
   { to: '/practice', key: 'nav.practice', icon: Gamepad2 },
   { to: '/vocabulary', key: 'nav.vocabulary', icon: GraduationCap },
+  { to: '/assessment', key: 'exam.nav', icon: ClipboardCheck },
   { to: '/profile', key: 'nav.profile', icon: UserRound },
   { to: '/feedback', key: 'nav.feedback', icon: MessageSquarePlus },
 ];

@@ -20,7 +20,7 @@ import type {
   RoleplaySessionInfo,
   TutorReply,
   User,
-  VocabularyWord, VideoChapters} from './types';
+  VocabularyWord, VideoChapters, ExamItemsResponse, ExamResponse} from './types';
 
 export interface AuthResponse {
   token: string;
@@ -180,4 +180,16 @@ export const adminApi = {
 
 export const videoApi = {
   chapters: () => getData<VideoChapters>('/video/chapters'),
+};
+
+export const examsApi = {
+  placementItems: () => getData<ExamItemsResponse>('/exams/placement/items'),
+  finalItems: () => getData<ExamItemsResponse>('/exams/final/items'),
+  levelItems: (code: string) => getData<ExamItemsResponse>(`/exams/level/${code}/items`),
+  submit: (body: {
+    kind: 'placement' | 'level' | 'final';
+    level?: string;
+    retake?: boolean;
+    answers: Array<{ itemId: string; answer: number | string | null; skipped: boolean }>;
+  }) => postData<ExamResponse>('/exams/submit', body),
 };

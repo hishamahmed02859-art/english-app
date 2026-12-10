@@ -10,6 +10,7 @@ import { LevelLessonsPage } from './pages/LevelLessonsPage';
 import { LevelsPage } from './pages/LevelsPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlacementPage } from './pages/PlacementPage';
+import { ExamPage } from './pages/ExamPage';
 import { PracticePage } from './pages/PracticePage';
 import { ProfilePage } from './pages/ProfilePage';
 import { FeedbackPage } from './pages/FeedbackPage';
@@ -33,6 +34,9 @@ export default function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/placement" element={<PlacementPage />} />
+        <Route path="/assessment" element={<ExamPage kind="placement" />} />
+        <Route path="/exam/level/:code" element={<ExamPage kind="level" />} />
+        <Route path="/exam/final" element={<ExamPage kind="final" />} />
         <Route path="/levels" element={<LevelsPage />} />
         <Route path="/levels/:code" element={<LevelLessonsPage />} />
         <Route path="/lessons/:id" element={<LessonPage />} />

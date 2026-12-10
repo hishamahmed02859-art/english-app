@@ -77,4 +77,18 @@ export const extraSchemaStatements: string[] = [
     tokens INTEGER NOT NULL DEFAULT 0,
     updated_at TIMESTAMP DEFAULT NOW()
 )`,
+  // One table for every exam the engine runs: placement, a level exam, the final.
+  `CREATE TABLE IF NOT EXISTS exam_results (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind VARCHAR(20) NOT NULL CHECK (kind IN ('placement','level','final')),
+    level VARCHAR(4),
+    correct_count INT NOT NULL,
+    total INT NOT NULL,
+    score_percent INT NOT NULL,
+    source VARCHAR(20) NOT NULL DEFAULT 'ai',
+    details JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMP DEFAULT NOW()
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_exam_results_user ON exam_results(user_id, created_at DESC)`,
 ];

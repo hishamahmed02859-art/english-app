@@ -15,6 +15,7 @@ import { placementRouter } from './routes/placement';
 import { practiceRouter } from './routes/practice';
 import { profileRouter } from './routes/profile';
 import { feedbackRouter } from './routes/feedback';
+import { examsRouter } from './routes/exams';
 import { videoRouter } from './routes/video';
 import { roleplayRouter } from './routes/roleplay';
 import { tasksRouter } from './routes/tasks';
@@ -76,6 +77,7 @@ app.use('/api/daily-tasks', dailyTasksRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/feedback', feedbackRouter);
 app.use('/api/video', videoRouter);
+app.use('/api/exams', examsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
