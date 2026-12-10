@@ -39,7 +39,9 @@
     "days": "يوم",
     "optional": "اختياري",
     "speechRate": "سرعة الصوت",
-    "offline": "لا يوجد اتصال بالإنترنت. التطبيق شغال من الذاكرة المؤقتة."
+    "offline": "لا يوجد اتصال بالإنترنت. التطبيق شغال من الذاكرة المؤقتة.",
+    "pause": "وقّف مؤقتاً",
+    "resume": "كمّل"
   },
   "auth": {
     "loginTitle": "تسجيل الدخول",
@@ -277,7 +279,12 @@
     "practiceKindSentence": "ترتيب الجملة",
     "practiceKindGapfill": "ملء الفراغ",
     "practiceKindAudio": "استماع وكتابة",
-    "practiceKindVisual": "مطابقة بصرية"
+    "practiceKindVisual": "مطابقة بصرية",
+    "streakDayOne": "يوم واحد ورا بعض",
+    "practiceAttemptOne": "محاولة واحدة",
+    "roleplayCountOne": "محادثة واحدة",
+    "wordsDueOne": "كلمة واحدة مستنية مراجعة النهاردة",
+    "dailyCountOne": "خلصت واحدة من {{total}}"
   },
   "errors": {
     "generic": "حصلت مشكلة، جرب تاني",

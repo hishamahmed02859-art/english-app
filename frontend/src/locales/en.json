@@ -39,7 +39,9 @@
     "days": "days",
     "optional": "optional",
     "speechRate": "Speech speed",
-    "offline": "No internet connection. The app is running from its saved copy."
+    "offline": "No internet connection. The app is running from its saved copy.",
+    "pause": "Pause",
+    "resume": "Resume"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -277,7 +279,12 @@
     "practiceKindSentence": "Sentence order",
     "practiceKindGapfill": "Fill the gap",
     "practiceKindAudio": "Listen and write",
-    "practiceKindVisual": "Word match"
+    "practiceKindVisual": "Word match",
+    "streakDayOne": "1 day in a row",
+    "practiceAttemptOne": "1 attempt",
+    "roleplayCountOne": "1 conversation",
+    "wordsDueOne": "1 word due for review today",
+    "dailyCountOne": "1 of {{total}} done"
   },
   "errors": {
     "generic": "Something went wrong, try again",

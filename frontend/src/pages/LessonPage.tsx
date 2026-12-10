@@ -216,13 +216,14 @@ export function LessonPage() {
           <h2 className="text-lg font-bold">{t('lesson.content')}</h2>
           <div className="flex items-center gap-1">
             <ArabicToggle />
-            <SpeakButton text={lesson.contentEn} />
+            <SpeakButton text={lesson.contentEn} blockKey="lesson-main" />
           </div>
         </div>
         <SpeakableLines
           text={lesson.contentEn}
           className="text-[15px] leading-8 text-slate-700"
           dir="ltr"
+          blockId="lesson-main"
         />
         {arabicVisible && lesson.contentAr ? (
           <div
@@ -243,6 +244,7 @@ export function LessonPage() {
                   text={lesson.contentExtraEn}
                   className="text-sm leading-7 text-slate-700"
                   dir="ltr"
+                  blockId="lesson-extra"
                 />
               ) : null}
               {arabicVisible && lesson.contentExtraAr ? (
@@ -265,7 +267,7 @@ export function LessonPage() {
             <p className="flex-1 text-sm font-semibold text-slate-700" dir="ltr">
               {task.promptEn}
             </p>
-            <SpeakButton text={task.promptEn} />
+            <SpeakButton text={task.promptEn} blockKey="lesson-task" />
           </div>
           {arabicVisible && task.promptAr ? (
             <p className="mt-1 text-sm text-slate-600" dir="rtl">

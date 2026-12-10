@@ -32,6 +32,11 @@ export function speak(text: string, lang = 'en-US', rate = getSpeechRate(), onEn
     onEnd?.();
     return;
   }
+  // A one-off read replaces whatever block was playing, so its pause state goes too.
+  if (sequence) {
+    sequence = null;
+    emitState();
+  }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
@@ -41,6 +46,123 @@ export function speak(text: string, lang = 'en-US', rate = getSpeechRate(), onEn
     utterance.onerror = () => onEnd();
   }
   window.speechSynthesis.speak(utterance);
+}
+
+
+export type SpeechStatus = 'idle' | 'playing' | 'paused';
+
+interface Sequence {
+  key: string;
+  sentences: string[];
+  index: number;
+  status: SpeechStatus;
+  lang: string;
+  rate: number;
+  onEnd?: () => void;
+}
+
+let sequence: Sequence | null = null;
+
+export function speechState(): { key: string; status: SpeechStatus } {
+  return sequence ? { key: sequence.key, status: sequence.status } : { key: '', status: 'idle' };
+}
+
+function emitState(): void {
+  const state = speechState();
+  window.dispatchEvent(new CustomEvent('speech-state-changed', { detail: state }));
+}
+
+/** Breaks a block into sentences, so a pause can resume at the sentence it stopped on. */
+function splitSentences(text: string): string[] {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const parts = flat.split(/(?<=[.!?\u061F])\s+/).filter(Boolean);
+  const chunks: string[] = [];
+  for (const part of parts) {
+    if (part.length <= 160) {
+      chunks.push(part);
+      continue;
+    }
+    let current = '';
+    for (const piece of part.split(/(?<=[,،;:])\s+/)) {
+      if (current && `${current} ${piece}`.length > 160) {
+        chunks.push(current);
+        current = piece;
+      } else {
+        current = current ? `${current} ${piece}` : piece;
+      }
+    }
+    if (current) chunks.push(current);
+  }
+  return chunks.length > 0 ? chunks : [flat];
+}
+
+function speakSentence(index: number): void {
+  if (!sequence) return;
+  if (index >= sequence.sentences.length) {
+    const done = sequence.onEnd;
+    sequence = null;
+    emitState();
+    done?.();
+    return;
+  }
+  sequence.index = index;
+  sequence.status = 'playing';
+  emitState();
+  const utterance = new SpeechSynthesisUtterance(sequence.sentences[index]);
+  utterance.lang = sequence.lang;
+  utterance.rate = sequence.rate;
+  const key = sequence.key;
+  utterance.onend = () => {
+    if (!sequence || sequence.key !== key || sequence.status !== 'playing') return;
+    speakSentence(index + 1);
+  };
+  utterance.onerror = () => {
+    // a cancelled utterance fires here; the stored state already says what happened
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+/**
+ * Play, pause or resume one block of text. Pausing keeps the sentence it reached,
+ * so resuming carries on from there instead of starting the block again.
+ */
+export function toggleSpeak(key: string, text: string, lang = 'en-US', rate = getSpeechRate(), onEnd?: () => void): void {
+  if (!('speechSynthesis' in window) || !text.trim()) {
+    onEnd?.();
+    return;
+  }
+  if (sequence && sequence.key === key) {
+    if (sequence.status === 'playing') {
+      window.speechSynthesis.cancel();
+      sequence.status = 'paused';
+      emitState();
+      return;
+    }
+    const resumeAt = sequence.index;
+    sequence.status = 'playing';
+    if (onEnd) sequence.onEnd = onEnd;
+    // Chrome drops an utterance queued in the same tick as a cancel.
+    window.setTimeout(() => speakSentence(resumeAt), 60);
+    return;
+  }
+  window.speechSynthesis.cancel();
+  sequence = {
+    key,
+    sentences: splitSentences(text),
+    index: 0,
+    status: 'playing',
+    lang,
+    rate,
+    onEnd,
+  };
+  window.setTimeout(() => speakSentence(0), 60);
+}
+
+/** Stops and forgets the position, so the next play starts at the beginning. */
+export function resetSpeech(): void {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  sequence = null;
+  emitState();
 }
 
 export function stopSpeaking(): void {

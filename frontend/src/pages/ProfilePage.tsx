@@ -174,7 +174,9 @@ export function ProfilePage() {
               <p className="text-2xl font-bold text-slate-900">{overview.vocabulary.words}</p>
               {overview.vocabulary.due > 0 ? (
                 <p className="text-xs font-semibold text-brand-700">
-                  {t('profile.wordsDue', { count: overview.vocabulary.due })}
+                  {overview.vocabulary.due === 1
+                    ? t('profile.wordsDueOne')
+                    : t('profile.wordsDue', { count: overview.vocabulary.due })}
                 </p>
               ) : null}
             </Card>
@@ -185,7 +187,9 @@ export function ProfilePage() {
               </div>
               <p className="text-2xl font-bold text-slate-900">{overview.totals.streakDays}</p>
               <p className="text-xs font-semibold text-slate-500">
-                {t('profile.streakDays', { count: overview.totals.streakDays })}
+                {overview.totals.streakDays === 1
+                  ? t('profile.streakDayOne')
+                  : t('profile.streakDays', { count: overview.totals.streakDays })}
               </p>
             </Card>
           </div>
@@ -295,7 +299,9 @@ export function ProfilePage() {
                       </div>
                       <ProgressBar value={row.bestPercent} max={100} />
                       <p className="text-xs text-slate-400">
-                        {t('profile.practiceAttempts', { count: row.attempts })}
+                        {row.attempts === 1
+                          ? t('profile.practiceAttemptOne')
+                          : t('profile.practiceAttempts', { count: row.attempts })}
                       </p>
                     </li>
                   ))}
@@ -310,7 +316,9 @@ export function ProfilePage() {
                   <span className="text-sm font-semibold">{t('profile.roleplayTitle')}</span>
                 </div>
                 <p className="text-xl font-bold text-slate-900">
-                  {t('profile.roleplayCount', { count: overview.roleplay.sessions })}
+                  {overview.roleplay.sessions === 1
+                    ? t('profile.roleplayCountOne')
+                    : t('profile.roleplayCount', { count: overview.roleplay.sessions })}
                 </p>
               </Card>
               <Card className="space-y-1">
@@ -321,7 +329,9 @@ export function ProfilePage() {
                 <p className="text-sm font-bold text-slate-900">
                   {overview.dailyTasks.total === 0
                     ? t('profile.dailyNone')
-                    : t('profile.dailyCount', { done: overview.dailyTasks.done, total: overview.dailyTasks.total })}
+                    : overview.dailyTasks.done === 1 && overview.dailyTasks.total === 1
+                      ? t('profile.dailyCountOne', { total: overview.dailyTasks.total })
+                      : t('profile.dailyCount', { done: overview.dailyTasks.done, total: overview.dailyTasks.total })}
                 </p>
               </Card>
             </div>
