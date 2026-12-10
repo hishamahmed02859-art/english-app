@@ -10,7 +10,7 @@ import { c2 } from './c2';
 import type { CefrLevel } from '../../types/models';
 import type { SeedLesson, SeedLevel } from './types';
 
-const BASE: SeedLevel[] = [a0, a1, a2, b1, b2, c1];
+const BASE: SeedLevel[] = [a0, a1, a2, b1, b2, c1, c2];
 
 interface PlanLesson {
   order: number;
