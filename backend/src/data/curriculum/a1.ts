@@ -31,6 +31,15 @@ Now say three sentences about your family.`,
         correctAnswer: null,
         criteria: "إجابتين صحيحتين: بتعيش مع أمها وأخوها، وبتحب المطبخ لأنها بتحب الطبخ.",
       },
+      extraTasks: [
+        {
+          type: 'writing',
+          promptAr: "اكتب 4 جمل عن عيلتك: استخدم have أو has في جملتين، و's للملكية في جملة.",
+          promptEn: "Write four sentences about your family: use have or has in two of them, and 's for possession in one.",
+          correctAnswer: null,
+          criteria: "أربع جمل كاملة، have مع I/we/they وhas مع he/she، و's مضافة على الاسم صح، وإملاء سليم.",
+        },
+      ],
     },
     {
       titleAr: 'بيتي: there is و there are',
@@ -77,6 +86,15 @@ Write two things you like and one thing you hate.`,
         correctAnswer: null,
         criteria: 'استخدام like/love/hate صح، وإضافة -ing بعدهم لما يجي فعل، ونطق واضح.',
       },
+      extraTasks: [
+        {
+          type: 'writing',
+          promptAr: "اكتب 4 جمل: حاجتين بتحبهم، وحاجة بتكرهها، وجملة عن حد تاني بـ likes.",
+          promptEn: "Write four sentences: two things you like, one you hate, and one about another person using likes.",
+          correctAnswer: null,
+          criteria: "استخدام like/love/hate صح، إضافة -ing لما يجي فعل بعدهم، وlikes مع he/she، وترتيب الجملة صح.",
+        },
+      ],
     },
     {
       titleAr: 'بتقدر تعمل إيه؟ can',
@@ -144,6 +162,15 @@ Practise: ask three questions with Do you...? and answer them yourself.`,
         correctAnswer: 'Does',
         criteria: 'الاختيار الصح Does مع she، والفعل بعده من غير s.',
       },
+      extraTasks: [
+        {
+          type: 'writing',
+          promptAr: "اكتب 4 أسئلة: سؤالين بـ Do وسؤالين بـ Does، وبعد كل سؤال اكتب رد قصير.",
+          promptEn: "Write four questions: two with Do and two with Does, and a short answer after each one.",
+          correctAnswer: null,
+          criteria: "Do مع I/you/we/they وDoes مع he/she/it، والفعل بعد does في المصدر من غير s، وردود قصيرة صحيحة.",
+        },
+      ],
     },
   ],
 };

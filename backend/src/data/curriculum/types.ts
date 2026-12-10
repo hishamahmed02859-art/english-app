@@ -16,6 +16,8 @@ export interface SeedLesson {
   contentAr: string;
   contentEn: string;
   task: SeedTask;
+  /** Extra tasks the lesson also sets, so a lesson can carry more than one skill. */
+  extraTasks?: SeedTask[];
 }
 
 export interface SeedLevel {

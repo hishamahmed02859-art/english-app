@@ -98,6 +98,15 @@ Practise: write four lines giving your opinion on working from home.`,
         correctAnswer: null,
         criteria: 'وجود رأي واضح، سبب، مثال، واعتراض مهذب، واستخدام عبارات الرأي الصحيحة.',
       },
+      extraTasks: [
+        {
+          type: 'speaking',
+          promptAr: "اتكلم دقيقة كاملة عن رأيك في موضوع مهم عندك: قول رأيك، وسببين، ومثال، وبعدين اعترض على رأي معاكس بأدب.",
+          promptEn: "Speak for one full minute about an issue you care about: give your opinion, two reasons, an example, then politely counter the opposite view.",
+          correctAnswer: null,
+          criteria: "رأي واضح، سببين، مثال واحد، واعتراض مهذب بعبارات مثل I see your point, but...، وكلام متصل دقيقة تقريبًا.",
+        },
+      ],
     },
     {
       titleAr: 'الأخبار والإعلام',

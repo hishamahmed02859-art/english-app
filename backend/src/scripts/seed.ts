@@ -181,18 +181,28 @@ async function main(): Promise<void> {
       }
       lessonCount += 1;
 
+      // A lesson may set more than one task, so the main task plus any extra skills it
+      // teaches are written here. The main task keeps the first row it already had.
+      const lessonTasks = [lesson.task, ...(lesson.extraTasks ?? [])];
+      for (const [taskIndex, task] of lessonTasks.entries()) {
       const taskValues = {
-        type: override?.taskType ?? lesson.task.type,
-        promptAr: override?.taskPromptAr ?? lesson.task.promptAr,
-        promptEn: override?.taskPromptEn ?? lesson.task.promptEn,
-        correctAnswer: lesson.task.correctAnswer,
-        criteria: override?.criteria ?? lesson.task.criteria,
+        type: taskIndex === 0 ? override?.taskType ?? task.type : task.type,
+        promptAr: taskIndex === 0 ? override?.taskPromptAr ?? task.promptAr : task.promptAr,
+        promptEn: taskIndex === 0 ? override?.taskPromptEn ?? task.promptEn : task.promptEn,
+        correctAnswer: task.correctAnswer,
+        criteria: taskIndex === 0 ? override?.criteria ?? task.criteria : task.criteria,
       };
 
-      const existingTask = await query<{ id: number }>(
-        'SELECT id FROM tasks WHERE lesson_id = $1 ORDER BY id ASC LIMIT 1',
-        [lessonId],
-      );
+      const existingTask =
+        taskIndex === 0
+          ? await query<{ id: number }>(
+              'SELECT id FROM tasks WHERE lesson_id = $1 ORDER BY id ASC LIMIT 1',
+              [lessonId],
+            )
+          : await query<{ id: number }>(
+              'SELECT id FROM tasks WHERE lesson_id = $1 AND type = $2 ORDER BY id ASC LIMIT 1',
+              [lessonId, taskValues.type],
+            );
       if (existingTask.rows[0]) {
         await query(
           `UPDATE tasks
@@ -222,6 +232,7 @@ async function main(): Promise<void> {
         );
       }
       taskCount += 1;
+      }
     }
   }
 
