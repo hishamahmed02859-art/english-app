@@ -76,3 +76,4 @@ export const PLACEMENT_BANK: PlacementQuestion[] = [
   { id: 'a18', level: 'C1', skill: 'vocabulary', question: "The report's conclusions were ___ by later research, which reached the opposite result.", options: ['corroborated', 'undermined', 'endorsed', 'echoed'], correctIndex: 1 },
   { id: 'a19', level: 'C1', skill: 'grammar', question: 'It is essential that every applicant ___ the form in person.', options: ['submits', 'submit', 'submitted', 'will submit'], correctIndex: 1 },
   { id: 'a20', level: 'C1', skill: 'vocabulary', question: "Choose the word closest in meaning to 'tenuous'.", options: ['fragile', 'obvious', 'generous', 'frequent'], correctIndex: 0 },
+];
