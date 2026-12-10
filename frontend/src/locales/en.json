@@ -95,7 +95,9 @@
     "skillGrammar": "Grammar",
     "skillVocabulary": "Vocabulary",
     "skillReading": "Reading",
-    "none": "None"
+    "none": "None",
+    "reviewTitle": "Review your mistakes",
+    "noAnswer": "Not answered"
   },
   "levels": {
     "title": "Levels",
@@ -193,7 +195,8 @@
     "translation": "Translation",
     "pickLesson": "Pick a lesson",
     "noLesson": "Open a lesson first",
-    "questionOf": "Question {{current}} of {{total}}"
+    "questionOf": "Question {{current}} of {{total}}",
+    "why": "Why?"
   },
   "vocab": {
     "title": "Vocabulary bank",
@@ -280,5 +283,17 @@
     "show": "Show Arabic",
     "hide": "Hide Arabic",
     "hidden": "Arabic is hidden. Use the eye button to show it."
+  },
+  "voice": {
+    "lessonTitle": "Talk it out",
+    "practiceTitle": "Talk about this practice",
+    "hint": "Tap the mic and speak English. I will hear you, answer out loud, and we take turns.",
+    "talk": "Talk",
+    "answerByVoice": "Answer by voice",
+    "placeholder": "Or type here if the mic is unavailable",
+    "autoSpeak": "Speak replies",
+    "on": "Voice on",
+    "off": "Voice off",
+    "feedback": "Feedback"
   }
 }

@@ -112,6 +112,15 @@ export const practiceApi = {
     getData<PracticeSet>(`/practice/${kind}`, { lessonId }),
   submit: (kind: PracticeKind, body: { lessonId: number; score: number; total: number }) =>
     postData<{ xpAwarded: number; user: User }>(`/practice/${kind}/submit`, body),
+  explain: (body: {
+    kind: string;
+    sentence?: string;
+    options?: string[];
+    correctAnswer: string;
+    givenAnswer: string;
+    word?: string;
+    arabic?: string;
+  }) => postData<{ explanationAr: string; explanationEn: string }>('/practice/explain', body),
 };
 
 export const vocabularyApi = {

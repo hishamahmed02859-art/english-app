@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Button } from '../components/Button';
+import { AnswerReview } from '../components/AnswerReview';
 import { Card } from '../components/Card';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { ProgressBar } from '../components/ProgressBar';
@@ -121,6 +122,10 @@ export function PlacementPage() {
             {t('placement.continue')}
           </Button>
         </Card>
+
+        {result.review ? <Card>
+          <AnswerReview items={result.review.filter((item) => !item.correct)} />
+        </Card> : null}
       </div>
     );
   }

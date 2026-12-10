@@ -95,7 +95,9 @@
     "skillGrammar": "القواعد",
     "skillVocabulary": "المفردات",
     "skillReading": "القراءة",
-    "none": "لا شيء"
+    "none": "لا شيء",
+    "reviewTitle": "راجع غلطاتك",
+    "noAnswer": "ما جاوبتش"
   },
   "levels": {
     "title": "المستويات",
@@ -193,7 +195,8 @@
     "translation": "الترجمة",
     "pickLesson": "اختار درس",
     "noLesson": "اختار درس الأول من صفحة الدرس",
-    "questionOf": "السؤال {{current}} من {{total}}"
+    "questionOf": "السؤال {{current}} من {{total}}",
+    "why": "ليه؟"
   },
   "vocab": {
     "title": "بنك مفرداتي",
@@ -280,5 +283,17 @@
     "show": "إظهار العربي",
     "hide": "إخفاء العربي",
     "hidden": "العربي مخفي. اضغط زر العين لإظهاره."
+  },
+  "voice": {
+    "lessonTitle": "اتكلم بصوتك",
+    "practiceTitle": "اتكلم عن التمرين",
+    "hint": "دوس على المايك واتكلم إنجليزي. هسمعك، وأرد عليك بصوتي، ونسأل بعض سؤال ورا سؤال.",
+    "talk": "اتكلم",
+    "answerByVoice": "جاوب بصوتك",
+    "placeholder": "أو اكتب هنا لو المايك مش شغال",
+    "autoSpeak": "نطق الرد",
+    "on": "الصوت شغال",
+    "off": "الصوت مقفول",
+    "feedback": "التصحيح"
   }
 }

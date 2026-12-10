@@ -5,6 +5,8 @@ import { authenticate } from '../middleware/authenticate';
 import { aiRateLimit } from '../middleware/rateLimit';
 import { buildCurriculumView, findLessonView } from '../services/curriculum';
 import { generatePractice, PRACTICE_KINDS, PracticeKind, PracticeSet } from '../services/practice';
+import { aiConfigured, chatJSON } from '../services/aiService';
+import { JSON_ONLY_REMINDER, systemMessage, userMessage } from '../services/prompts';
 import { toPublicUser } from '../services/users';
 import { touchActivity } from '../services/progress';
 import { CefrLevel, LessonRow, UserRow } from '../types/models';
@@ -88,5 +90,61 @@ practiceRouter.post(
     const user = await touchActivity(req.user!.id, xpAwarded);
 
     return ok(res, { xpAwarded, user: toPublicUser(user) });
+  }),
+);
+
+const explainSchema = z.object({
+  kind: z.string().trim().max(20),
+  sentence: z.string().trim().max(400).optional(),
+  options: z.array(z.string().max(80)).max(8).optional(),
+  correctAnswer: z.string().trim().max(200),
+  givenAnswer: z.string().trim().max(200),
+  word: z.string().trim().max(80).optional(),
+  arabic: z.string().trim().max(120).optional(),
+});
+
+const EXPLAIN_PROMPT =
+  'أنت معلم إنجليزي مصري بتشرح للطالب بالعربي البسيط.\n' +
+  'هتوصلك إجابة الطالب والإجابة الصح لسؤال في تمرين. اشرح في سطرين بالكتير:\n' +
+  '- ليه إجابته غلط (خطأ محدد: قاعدة أو معنى أو إملاء)\n' +
+  '- ليه الإجابة الصح صح\n' +
+  'من غير مقدمات ولا ماركداون.\n' +
+  'أرجع JSON: {"explanation_ar": "...", "explanation_en": "the same explanation in English"}';
+
+/** Explains a wrong practice answer, so a mistake teaches something. */
+practiceRouter.post(
+  '/explain',
+  aiRateLimit,
+  asyncHandler(async (req, res) => {
+    const body = explainSchema.parse(req.body);
+    if (!aiConfigured) {
+      return ok(res, {
+        explanationAr: `الإجابة الصحيحة: ${body.correctAnswer}. قارنها بإجابتك: ${body.givenAnswer}.`,
+        explanationEn: `The correct answer is "${body.correctAnswer}". Compare it with your answer: "${body.givenAnswer}".`,
+      });
+    }
+    const payload = await chatJSON<{ explanation_ar?: string; explanation_en?: string }>(
+      [
+        systemMessage(EXPLAIN_PROMPT),
+        userMessage(
+          [
+            `نوع التمرين: ${body.kind}`,
+            body.sentence ? `الجملة: ${body.sentence}` : '',
+            body.options?.length ? `الاختيارات: ${body.options.join(' | ')}` : '',
+            body.word ? `الكلمة: ${body.word}` : '',
+            body.arabic ? `معناها: ${body.arabic}` : '',
+            `إجابة الطالب: ${body.givenAnswer}`,
+            `الإجابة الصحيحة: ${body.correctAnswer}`,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        ),
+      ],
+      { temperature: 0.3, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 300, interactive: false },
+    );
+    return ok(res, {
+      explanationAr: (payload.explanation_ar ?? '').trim(),
+      explanationEn: (payload.explanation_en ?? '').trim(),
+    });
   }),
 );

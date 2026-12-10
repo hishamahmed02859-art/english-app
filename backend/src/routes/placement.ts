@@ -210,6 +210,26 @@ placementRouter.post(
       ],
     );
 
+    const review = body.answers
+      .map((answer) => {
+        const question = byId.get(answer.questionId);
+        if (!question) return null;
+        const given = toAnswerIndex(question, answer.answer);
+        return {
+          questionId: question.id,
+          question: question.question,
+          options: question.options,
+          correctIndex: question.correctIndex,
+          correctAnswer: question.options[question.correctIndex] ?? '',
+          givenIndex: given,
+          givenAnswer: given === null ? '' : question.options[given] ?? '',
+          correct: given !== null && given === question.correctIndex,
+          skill: question.skill,
+          level: question.level,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
     return ok(res, {
       level,
       strengths,
@@ -217,6 +237,7 @@ placementRouter.post(
       correctCount,
       total: details.length,
       source: set.source,
+      review,
     });
   }),
 );

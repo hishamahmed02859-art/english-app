@@ -27,12 +27,19 @@ export function setSpeechRate(rate: number): void {
   window.dispatchEvent(new CustomEvent('speech-rate-changed', { detail: rate }));
 }
 
-export function speak(text: string, lang = 'en-US', rate = getSpeechRate()): void {
-  if (!('speechSynthesis' in window) || !text.trim()) return;
+export function speak(text: string, lang = 'en-US', rate = getSpeechRate(), onEnd?: () => void): void {
+  if (!('speechSynthesis' in window) || !text.trim()) {
+    onEnd?.();
+    return;
+  }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
   utterance.rate = rate;
+  if (onEnd) {
+    utterance.onend = () => onEnd();
+    utterance.onerror = () => onEnd();
+  }
   window.speechSynthesis.speak(utterance);
 }
 

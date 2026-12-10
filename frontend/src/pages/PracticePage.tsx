@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, RotateCcw, Volume2, X } from 'lucide-react';
+import { Check, Mic, MicOff, RotateCcw, Volume2, X } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
@@ -11,7 +11,9 @@ import { Skeleton } from '../components/Skeleton';
 import { useAuth } from '../contexts/AuthContext';
 import { apiErrorMessage } from '../lib/api';
 import { practiceApi } from '../lib/endpoints';
-import { speak } from '../lib/speech';
+import { speak, startListening } from '../lib/speech';
+import { SpeakButton } from '../components/SpeakButton';
+import { VoiceChat } from '../components/VoiceChat';
 import type { PracticeKind, PracticeSet } from '../lib/types';
 import { cn, shuffle } from '../lib/utils';
 
@@ -48,6 +50,9 @@ export function PracticePage() {
   const [selected, setSelected] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
   const [savedScore, setSavedScore] = useState<{ score: number; total: number; xp: number } | null>(null);
+  const [micOn, setMicOn] = useState(false);
+  const [explanation, setExplanation] = useState('');
+  const [explaining, setExplaining] = useState(false);
 
   const isRtl = i18n.language === 'ar';
 
@@ -92,19 +97,69 @@ export function PracticePage() {
   const check = () => {
     if (!exercise) return;
     let correct = false;
+    let given = '';
+    let right = '';
     if (kind === 'sentence') {
       const answer = picked.map((wordIndex) => exercise.words?.[wordIndex] ?? '').join(' ');
       correct = normalise(answer) === normalise(exercise.sentence ?? '');
+      given = answer;
+      right = exercise.sentence ?? '';
     } else if (kind === 'gapfill') {
       correct = selected !== null && selected === exercise.correctIndex;
+      given = selected !== null ? exercise.options?.[selected] ?? '' : '';
+      right = exercise.options?.[exercise.correctIndex ?? 0] ?? '';
     } else if (kind === 'audio') {
       correct = normalise(typed) === normalise(exercise.sentence ?? '');
+      given = typed;
+      right = exercise.sentence ?? '';
     } else {
       correct = selected !== null && visualOptions[selected] === exercise.word;
+      given = selected !== null ? visualOptions[selected] ?? '' : '';
+      right = exercise.word ?? '';
     }
     setWasCorrect(correct);
     setChecked(true);
+    setExplanation('');
     if (correct) setScore((current) => current + 1);
+    else void explain(given, right);
+  };
+
+  const explain = async (given: string, right: string) => {
+    if (!exercise) return;
+    setExplaining(true);
+    try {
+      const result = await practiceApi.explain({
+        kind,
+        sentence: exercise.sentence,
+        options: exercise.options,
+        correctAnswer: right,
+        givenAnswer: given || '-',
+        word: exercise.word,
+        arabic: exercise.arabic,
+      });
+      const text = isRtl ? result.explanationAr : result.explanationEn;
+      setExplanation(text);
+      speak(result.explanationEn || result.explanationAr, isRtl ? 'ar-EG' : 'en-US');
+    } catch {
+      setExplanation('');
+    } finally {
+      setExplaining(false);
+    }
+  };
+
+  const toggleMic = () => {
+    if (micOn) {
+      setMicOn(false);
+      return;
+    }
+    const recognition = startListening(
+      (transcript) => {
+        setMicOn(false);
+        setTyped(transcript);
+      },
+      () => setMicOn(false),
+    );
+    if (recognition) setMicOn(true);
   };
 
   const next = async () => {
@@ -264,6 +319,10 @@ export function PracticePage() {
                 dir="ltr"
                 disabled={checked}
               />
+              <Button type="button" variant={micOn ? 'danger' : 'secondary'} className="mt-2" onClick={toggleMic}>
+                {micOn ? <MicOff size={16} /> : <Mic size={16} />}
+                {micOn ? t('common.listening') : t('voice.answerByVoice')}
+              </Button>
             </div>
           ) : null}
 
@@ -307,6 +366,20 @@ export function PracticePage() {
             </div>
           ) : null}
 
+          {checked && !wasCorrect ? (
+            <div className="rounded-xl bg-slate-50 p-3 text-sm leading-7 text-slate-700">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500">{t('practice.why')}</span>
+                <SpeakButton text={explanation} />
+              </div>
+              {explaining ? (
+                <p className="text-xs font-semibold text-slate-400">{t('tutor.thinking')}</p>
+              ) : (
+                <p className="whitespace-pre-line">{explanation}</p>
+              )}
+            </div>
+          ) : null}
+
           <div className="flex items-center justify-end gap-2">
             {!checked ? (
               <Button onClick={check} disabled={kind === 'sentence' ? picked.length === 0 : kind === 'audio' ? typed.trim().length === 0 : selected === null}>
@@ -338,6 +411,13 @@ export function PracticePage() {
         <p className="text-center text-xs text-slate-400">
           {isRtl ? 'التمارين متولدة محليًا من محتوى الدرس' : 'Exercises generated locally from the lesson content'}
         </p>
+      ) : null}
+
+      {lessonId ? (
+        <VoiceChat
+          title={t('voice.practiceTitle')}
+          openingContext={'أنا بعمل تمارين ' + kind + ' على درس رقم ' + lessonId + '. كلمني إنجليزي بسيط وساعدني أجاوب، واسألني سؤال واحد كل مرة.'}
+        />
       ) : null}
     </div>
   );

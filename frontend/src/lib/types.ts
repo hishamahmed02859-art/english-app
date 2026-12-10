@@ -87,6 +87,19 @@ export interface PlacementQuestion {
   skill: 'grammar' | 'vocabulary' | 'reading';
 }
 
+export interface PlacementReviewItem {
+  questionId: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  correctAnswer: string;
+  givenIndex: number | null;
+  givenAnswer: string;
+  correct: boolean;
+  skill: string;
+  level: string;
+}
+
 export interface PlacementResult {
   level: CefrLevel;
   strengths: string[];
@@ -94,6 +107,7 @@ export interface PlacementResult {
   correctCount: number;
   total: number;
   source: 'ai' | 'fallback';
+  review?: PlacementReviewItem[];
 }
 
 export interface TutorReply {

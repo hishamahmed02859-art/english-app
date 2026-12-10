@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ReactPlayer from 'react-player';
-import { ArrowRight, CheckCircle2, ExternalLink, Gamepad2, PlusCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, Gamepad2, Mic, MicOff, PlusCircle } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -15,6 +15,8 @@ import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 import { apiErrorMessage } from '../lib/api';
 import { lessonsApi, tasksApi, vocabularyApi } from '../lib/endpoints';
 import { SpeakButton, SpeakableLines } from '../components/SpeakButton';
+import { VoiceChat } from '../components/VoiceChat';
+import { speak, startListening } from '../lib/speech';
 import type { LessonDetail } from '../lib/types';
 
 export function LessonPage() {
@@ -33,6 +35,8 @@ export function LessonPage() {
   const [grading, setGrading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [micOn, setMicOn] = useState(false);
+  const [micError, setMicError] = useState('');
 
   const [word, setWord] = useState('');
   const [translation, setTranslation] = useState('');
@@ -62,6 +66,22 @@ export function LessonPage() {
     if (Number.isFinite(lessonId)) void load();
   }, [lessonId, load]);
 
+  const toggleMic = () => {
+    if (micOn) {
+      setMicOn(false);
+      return;
+    }
+    setMicError('');
+    const recognition = startListening(
+      (transcript) => {
+        setMicOn(false);
+        setAnswer((current) => (current.trim() ? current + ' ' + transcript : transcript));
+      },
+      () => setMicOn(false),
+    );
+    if (recognition) setMicOn(true);
+  };
+
   const submitTask = async () => {
     if (!detail?.task || answer.trim().length === 0) return;
     setGrading(true);
@@ -71,6 +91,7 @@ export function LessonPage() {
       setFeedback(result.feedback);
       setFeedbackOpen(true);
       setUser(result.user);
+      speak(result.feedback, 'en-US');
     } catch (caught) {
       setError(apiErrorMessage(caught));
     } finally {
@@ -259,9 +280,16 @@ export function LessonPage() {
               dir="auto"
             />
           </div>
-          <Button className="mt-3" loading={grading} onClick={submitTask}>
-            {t('lesson.submitAnswer')}
-          </Button>
+          {micError ? <p className="mt-2 text-xs font-semibold text-red-600">{micError}</p> : null}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button loading={grading} onClick={submitTask}>
+              {t('lesson.submitAnswer')}
+            </Button>
+            <Button type="button" variant={micOn ? 'danger' : 'secondary'} onClick={toggleMic}>
+              {micOn ? <MicOff size={16} /> : <Mic size={16} />}
+              {micOn ? t('common.listening') : t('voice.answerByVoice')}
+            </Button>
+          </div>
           {feedback && !feedbackOpen ? (
             <button
               type="button"
@@ -300,6 +328,11 @@ export function LessonPage() {
         </div>
       </Card>
 
+      <VoiceChat
+        title={t('voice.lessonTitle')}
+        openingContext={'أنا في درس "' + lesson.titleEn + '" في المستوى ' + lesson.levelCode + '. عايز نتكلم إنجليزي عن الدرس ده خطوة خطوة، وكل مرة اسألني سؤال واحد بس.'}
+      />
+
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold">
@@ -326,9 +359,15 @@ export function LessonPage() {
 
       <Modal open={feedbackOpen} title={t('lesson.feedback')} onClose={() => setFeedbackOpen(false)}>
         {arabicVisible ? (
-          <p className="whitespace-pre-line text-[15px] leading-8 text-slate-700" dir="rtl">
-            {feedback}
-          </p>
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500">{t('voice.feedback')}</span>
+              <SpeakButton text={feedback ?? ''} />
+            </div>
+            <p className="whitespace-pre-line text-[15px] leading-8 text-slate-700" dir="rtl">
+              {feedback}
+            </p>
+          </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
             <p className="text-sm font-semibold text-slate-600">{t('arabic.hidden')}</p>
