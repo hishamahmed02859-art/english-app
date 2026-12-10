@@ -116,7 +116,7 @@ Vocabulary: prescription, pharmacy, fever, cough, allergy.
 Practise: describe your symptoms to a doctor in three sentences.`,
       task: {
         type: 'reading',
-        promptAr: "اقرأ النص وجاوب: Many people in Cairo now work from home two days a week. They save the time they used to spend travelling, but some say they work longer hours because the office is always in the next room. What do workers save? What problem do some of them report?",
+        promptAr: "اقرأ النص الإنجليزي اللي فوق، وبعدين جاوب على الأسئلة اللي في آخره.",
         promptEn: "Read the text and answer: Many people in Cairo now work from home two days a week. They save the time they used to spend travelling, but some say they work longer hours because the office is always in the next room. What do workers save? What problem do some of them report?",
         correctAnswer: null,
         criteria: "إجابتين صحيحتين: بيوفروا وقت المواصلات، وبعضهم بيشتغل ساعات أطول.",

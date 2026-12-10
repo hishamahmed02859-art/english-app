@@ -93,7 +93,7 @@ Useful words: half price, ten percent off, change.
 Practise: write a short dialogue between you and a waiter.`,
       task: {
         type: 'reading',
-        promptAr: "اقرأ النص وجاوب: Last Saturday Sara went to the market with her father. They bought bread, cheese and fruit. Then it started to rain, so they went home early and watched a film. What did they buy? Why did they go home early?",
+        promptAr: "اقرأ النص الإنجليزي اللي فوق، وبعدين جاوب على الأسئلة اللي في آخره.",
         promptEn: "Read the text and answer: Last Saturday Sara went to the market with her father. They bought bread, cheese and fruit. Then it started to rain, so they went home early and watched a film. What did they buy? Why did they go home early?",
         correctAnswer: null,
         criteria: "إجابتين صحيحتين: اشتروا عيش وجبنة وفاكهة، ورجعوا بدري عشان نزل مطر.",

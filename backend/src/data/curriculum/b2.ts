@@ -125,7 +125,7 @@ Telling fact from opinion matters when you read the news.
 Practise: summarise a story you read today in three sentences with a clear source.`,
       task: {
         type: 'reading',
-        promptAr: "اقرأ النص وجاوب: The city council has announced that the old tram line will be restored next year. Supporters say it will cut traffic and pollution, while critics point out that the work will close two main streets for months. The council replies that the disruption is temporary and that the line will carry 40,000 passengers a day. What do supporters say the tram will do? What is the critics concern?",
+        promptAr: "اقرأ النص الإنجليزي اللي فوق، وبعدين جاوب على الأسئلة اللي في آخره.",
         promptEn: "Read the text and answer: The city council has announced that the old tram line will be restored next year. Supporters say it will cut traffic and pollution, while critics point out that the work will close two main streets for months. The council replies that the disruption is temporary and that the line will carry 40,000 passengers a day. What do supporters say the tram will do? What is the critics concern?",
         correctAnswer: null,
         criteria: "إجابتين صحيحتين: هيقلل الزحمة والتلوث، والاعتراض إن الشغل هيقفل شارعين رئيسيين شهور.",

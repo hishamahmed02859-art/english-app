@@ -11,6 +11,7 @@ import { Input, Textarea } from '../components/Input';
 import { Modal } from '../components/Modal';
 import { Skeleton } from '../components/Skeleton';
 import { ArabicToggle } from '../components/ArabicToggle';
+import { MixedDirectionText } from '../components/MixedDirectionText';
 import { useAuth } from '../contexts/AuthContext';
 import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 import { apiErrorMessage } from '../lib/api';
@@ -257,12 +258,10 @@ export function LessonPage() {
           blockId="lesson-main"
         />
         {arabicVisible && lesson.contentAr ? (
-          <div
+          <MixedDirectionText
+            text={lesson.contentAr}
             className="mt-4 whitespace-pre-line border-t border-slate-200 pt-3 text-[15px] leading-8 text-slate-600"
-            dir="rtl"
-          >
-            {lesson.contentAr}
-          </div>
+          />
         ) : null}
         {hasExtra ? (
           <details className="mt-4 rounded-xl bg-slate-50 px-3 py-2">
@@ -322,9 +321,7 @@ export function LessonPage() {
             <SpeakButton text={task.promptEn} blockKey="lesson-task" />
           </div>
           {arabicVisible && task.promptAr ? (
-            <p className="mt-1 text-sm text-slate-600" dir="rtl">
-              {task.promptAr}
-            </p>
+            <MixedDirectionText text={task.promptAr} className="mt-1 text-sm text-slate-600" />
           ) : null}
           <div className="mt-3">
             <Textarea

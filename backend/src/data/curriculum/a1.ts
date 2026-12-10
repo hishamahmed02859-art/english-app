@@ -26,7 +26,7 @@ Answers: Yes, I do. / No, I don't. I have one brother.
 Now say three sentences about your family.`,
       task: {
         type: 'reading',
-        promptAr: "اقرأ النص وجاوب: My name is Mona. I live in a small flat in Cairo with my mother and my two brothers. There is a kitchen, a bathroom and two bedrooms. My favourite room is the kitchen because I like cooking. Who does Mona live with? Why does she like the kitchen?",
+        promptAr: "اقرأ النص الإنجليزي اللي فوق، وبعدين جاوب على الأسئلة اللي في آخره.",
         promptEn: "Read the text and answer: My name is Mona. I live in a small flat in Cairo with my mother and my two brothers. There is a kitchen, a bathroom and two bedrooms. My favourite room is the kitchen because I like cooking. Who does Mona live with? Why does she like the kitchen?",
         correctAnswer: null,
         criteria: "إجابتين صحيحتين: بتعيش مع أمها وأخوها، وبتحب المطبخ لأنها بتحب الطبخ.",

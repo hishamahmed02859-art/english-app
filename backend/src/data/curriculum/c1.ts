@@ -118,7 +118,7 @@ Ask before you object: What matters most to you here?
 Practise: write a short negotiation over the price of a service.`,
       task: {
         type: 'reading',
-        promptAr: "اقرأ النص وجاوب: The idea that talent is fixed has been challenged by a large body of research. Deliberate practice, feedback and a willingness to fail repeatedly appear to matter more than early aptitude, although the researchers caution that no single factor explains exceptional performance. What appears to matter more than early aptitude? What caution do the researchers add?",
+        promptAr: "اقرأ النص الإنجليزي اللي فوق، وبعدين جاوب على الأسئلة اللي في آخره.",
         promptEn: "Read the text and answer: The idea that talent is fixed has been challenged by a large body of research. Deliberate practice, feedback and a willingness to fail repeatedly appear to matter more than early aptitude, although the researchers caution that no single factor explains exceptional performance. What appears to matter more than early aptitude? What caution do the researchers add?",
         correctAnswer: null,
         criteria: "إجابتين صحيحتين: التدريب المتعمد والتغذية الراجعة والاستعداد للفشل، والتحذير إن مفيش عامل واحد بيفسر الأداء الاستثنائي.",

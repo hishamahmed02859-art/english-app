@@ -206,7 +206,7 @@ Question order: question word + verb + subject. Where are you from?
 Practise: ask four questions about someone you know.`,
       task: {
         type: 'reading',
-        promptAr: "اقرأ النص القصير ده وجاوب على السؤالين: This is Ali. Ali is ten years old. He has a small cat. The cat is white and it likes milk. How old is Ali? What colour is the cat?",
+        promptAr: "اقرأ النص الإنجليزي اللي فوق، وبعدين جاوب على الأسئلة اللي في آخره.",
         promptEn: "Read this short text and answer the two questions: This is Ali. Ali is ten years old. He has a small cat. The cat is white and it likes milk. How old is Ali? What colour is the cat?",
         correctAnswer: null,
         criteria: "قراءة صحيحة للنص، وإجابتين صحيحتين: علي عنده عشر سنين، والقطة لونها أبيض.",
