@@ -203,3 +203,50 @@ export interface AdminLessonResult {
   titleEn: string;
   generated: boolean;
 }
+
+export interface ProfileLesson {
+  id: number;
+  titleAr: string;
+  titleEn: string;
+  order: number;
+  locked: boolean;
+  completed: boolean;
+}
+
+export interface ProfilePractice {
+  kind: PracticeKind;
+  attempts: number;
+  lastScore: number;
+  lastTotal: number;
+  bestPercent: number;
+  lastAt: string | null;
+}
+
+export interface ProfileActivityDay {
+  day: string;
+  lessons: number;
+  practice: number;
+  tasks: number;
+}
+
+export interface ProfileOverview {
+  user: User;
+  level: { code: CefrLevel; titleAr: string; titleEn: string; totalLessons: number; completedLessons: number } | null;
+  lessons: ProfileLesson[];
+  nextLesson: { id: number; titleAr: string; titleEn: string; order: number } | null;
+  totals: {
+    lessons_completed: number;
+    lessons_total: number;
+    tasks_completed: number;
+    tasks_total: number;
+    xp: number;
+    streakDays: number;
+    lastActive: string | null;
+  };
+  practice: ProfilePractice[];
+  placement: { level: CefrLevel; takenAt: string; score: { correct: number; total: number } | null } | null;
+  vocabulary: { words: number; due: number };
+  roleplay: { sessions: number; last_at: string | null };
+  dailyTasks: { done: number; total: number };
+  activity: ProfileActivityDay[];
+}

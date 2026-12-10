@@ -9,6 +9,7 @@ import type {
   LevelSummary,
   PlacementQuestion,
   PlacementResult,
+  ProfileOverview,
   PracticeKind,
   PracticeSet,
   RoleplayFeedback,
@@ -31,6 +32,10 @@ export const authApi = {
   me: () => getData<{ user: User }>('/auth/me'),
   update: (body: { uiLanguage?: 'ar' | 'en'; name?: string }) =>
     patchData<{ user: User }>('/auth/me', body),
+};
+
+export const profileApi = {
+  overview: () => getData<ProfileOverview>('/profile/overview'),
 };
 
 export const placementApi = {
