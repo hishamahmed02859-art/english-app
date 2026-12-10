@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { ArabicVisibilityProvider } from './contexts/ArabicVisibilityContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminPage } from './pages/AdminPage';
 import { AILabPage } from './pages/AILabPage';
@@ -17,7 +18,8 @@ import { VocabularyPage } from './pages/VocabularyPage';
 
 export default function App() {
   return (
-    <Routes>
+    <ArabicVisibilityProvider>
+      <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route
@@ -41,6 +43,7 @@ export default function App() {
         <Route path="/admin" element={<AdminPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+      </Routes>
+    </ArabicVisibilityProvider>
   );
 }

@@ -270,5 +270,11 @@
     "needsContent": "Write the lesson content and task, or let the AI write them.",
     "aiOff": "AI is not configured on the server, so write the content yourself.",
     "order": "order"
+  },
+  "arabic": {
+    "label": "Arabic",
+    "show": "Show Arabic",
+    "hide": "Hide Arabic",
+    "hidden": "Arabic is hidden. Use the eye button to show it."
   }
 }

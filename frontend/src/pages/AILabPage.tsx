@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Mic, MicOff, Plus, Send, Volume2 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
+
 import { ErrorBanner } from '../components/ErrorBanner';
 import { apiErrorMessage } from '../lib/api';
 import { tutorApi } from '../lib/endpoints';
@@ -22,6 +24,7 @@ interface BubbleMessage {
 const SESSION_KEY = 'tutorSessionId';
 
 export function AILabPage() {
+  const { visible: arabicVisible } = useArabicVisibility();
   const { t } = useTranslation();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<BubbleMessage[]>([]);
@@ -165,7 +168,7 @@ export function AILabPage() {
                       <p dir="ltr" className="font-semibold">
                         {message.en}
                       </p>
-                      {message.ar ? (
+                      {arabicVisible && message.ar ? (
                         <p dir="rtl" className="mt-1 border-t border-slate-200 pt-1 text-slate-600">
                           {message.ar}
                         </p>
@@ -175,7 +178,7 @@ export function AILabPage() {
                           {t('tutor.correction')}: {message.correctionEn}
                         </p>
                       ) : null}
-                      {message.correctionAr ? (
+                      {arabicVisible && message.correctionAr ? (
                         <p dir="rtl" className="mt-1 text-xs text-amber-700">
                           {message.correctionAr}
                         </p>

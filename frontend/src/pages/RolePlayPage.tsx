@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ClipboardCheck, Plus, Send, Volume2 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
+
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Modal } from '../components/Modal';
 import { apiErrorMessage } from '../lib/api';
@@ -20,6 +22,7 @@ interface Bubble {
 }
 
 export function RolePlayPage() {
+  const { visible: arabicVisible } = useArabicVisibility();
   const { t, i18n } = useTranslation();
   const [fields, setFields] = useState<RoleplayField[]>([]);
   const [field, setField] = useState('accounting');
@@ -196,10 +199,19 @@ export function RolePlayPage() {
           {scenario ? (
             <Card className="bg-brand-50">
               <p className="text-xs font-bold uppercase text-brand-700">{t('roleplay.scenario')}</p>
-              <p className="mt-1 text-sm font-semibold text-brand-900">{isRtl ? scenario.ar : scenario.en}</p>
-              <p className="mt-2 text-xs text-brand-800">
-                {t('roleplay.yourRole')}: {scenario.userRoleAr} · {t('roleplay.aiRole')}: {scenario.aiRoleAr}
+              <p className="mt-1 text-sm font-semibold text-brand-900" dir="ltr">
+                {scenario.en}
               </p>
+              {arabicVisible ? (
+                <>
+                  <p className="mt-1 text-sm text-brand-800" dir="rtl">
+                    {scenario.ar}
+                  </p>
+                  <p className="mt-2 text-xs text-brand-800" dir="rtl">
+                    {t('roleplay.yourRole')}: {scenario.userRoleAr} · {t('roleplay.aiRole')}: {scenario.aiRoleAr}
+                  </p>
+                </>
+              ) : null}
             </Card>
           ) : null}
 
@@ -215,7 +227,7 @@ export function RolePlayPage() {
                     <p dir="ltr" className={message.role === 'user' ? '' : 'font-semibold'}>
                       {message.text}
                     </p>
-                    {message.translationAr ? (
+                    {arabicVisible && message.translationAr ? (
                       <p dir="rtl" className="mt-1 border-t border-slate-200 pt-1 text-xs text-slate-600">
                         {message.translationAr}
                       </p>
@@ -225,7 +237,7 @@ export function RolePlayPage() {
                         {message.correctionEn}
                       </p>
                     ) : null}
-                    {message.correctionAr ? (
+                    {arabicVisible && message.correctionAr ? (
                       <p dir="rtl" className="mt-1 text-xs text-amber-700">
                         {message.correctionAr}
                       </p>

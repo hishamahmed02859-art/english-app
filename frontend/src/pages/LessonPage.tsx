@@ -9,7 +9,9 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Input, Textarea } from '../components/Input';
 import { Modal } from '../components/Modal';
 import { Skeleton } from '../components/Skeleton';
+import { ArabicToggle } from '../components/ArabicToggle';
 import { useAuth } from '../contexts/AuthContext';
+import { useArabicVisibility } from '../contexts/ArabicVisibilityContext';
 import { apiErrorMessage } from '../lib/api';
 import { lessonsApi, tasksApi, vocabularyApi } from '../lib/endpoints';
 import { speak } from '../lib/speech';
@@ -21,11 +23,11 @@ export function LessonPage() {
   const lessonId = Number(id);
   const navigate = useNavigate();
   const { setUser } = useAuth();
+  const { visible: arabicVisible } = useArabicVisibility();
 
   const [detail, setDetail] = useState<LessonDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [contentLang, setContentLang] = useState<'ar' | 'en'>(i18n.language === 'en' ? 'en' : 'ar');
 
   const [answer, setAnswer] = useState('');
   const [grading, setGrading] = useState(false);
@@ -125,8 +127,8 @@ export function LessonPage() {
 
   const { lesson, video, task } = detail;
   const isRtl = i18n.language === 'ar';
-  const title = isRtl ? lesson.titleAr : lesson.titleEn;
-  const content = contentLang === 'ar' ? lesson.contentAr : lesson.contentEn;
+  const title = lesson.titleEn;
+  const titleAr = lesson.titleAr;
 
   return (
     <div className="space-y-4">
@@ -141,7 +143,12 @@ export function LessonPage() {
           <p className="text-xs font-bold uppercase tracking-wide text-brand-600">
             {lesson.levelCode} · {t('common.question')} {lesson.order}
           </p>
-          <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+          <h1 className="text-2xl font-bold text-slate-900" dir="ltr">{title}</h1>
+          {arabicVisible && titleAr ? (
+            <p className="text-base font-semibold text-slate-600" dir="rtl">
+              {titleAr}
+            </p>
+          ) : null}
         </div>
         {completed ? (
           <span className="flex items-center gap-1 rounded-lg bg-green-50 px-2 py-1 text-xs font-bold text-green-700">
@@ -185,24 +192,11 @@ export function LessonPage() {
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">{t('lesson.content')}</h2>
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          <div className="flex items-center gap-1">
+            <ArabicToggle />
             <button
               type="button"
-              onClick={() => setContentLang('ar')}
-              className={`rounded-md px-2 py-1 text-xs font-bold ${contentLang === 'ar' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500'}`}
-            >
-              عربي
-            </button>
-            <button
-              type="button"
-              onClick={() => setContentLang('en')}
-              className={`rounded-md px-2 py-1 text-xs font-bold ${contentLang === 'en' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500'}`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => speak(contentLang === 'ar' ? lesson.contentEn : lesson.contentEn)}
+              onClick={() => speak(lesson.contentEn)}
               className="rounded-md px-2 py-1 text-slate-500"
               aria-label={t('common.speak')}
             >
@@ -210,18 +204,30 @@ export function LessonPage() {
             </button>
           </div>
         </div>
-        <div
-          className="whitespace-pre-line text-[15px] leading-8 text-slate-700"
-          dir={contentLang === 'ar' ? 'rtl' : 'ltr'}
-        >
-          {content}
+        <div className="whitespace-pre-line text-[15px] leading-8 text-slate-700" dir="ltr">
+          {lesson.contentEn}
         </div>
+        {arabicVisible && lesson.contentAr ? (
+          <div
+            className="mt-4 whitespace-pre-line border-t border-slate-200 pt-3 text-[15px] leading-8 text-slate-600"
+            dir="rtl"
+          >
+            {lesson.contentAr}
+          </div>
+        ) : null}
       </Card>
 
       {task ? (
         <Card>
           <h2 className="text-lg font-bold">{t('lesson.task')}</h2>
-          <p className="mt-1 text-sm font-semibold text-slate-700">{isRtl ? task.promptAr : task.promptEn}</p>
+          <p className="mt-1 text-sm font-semibold text-slate-700" dir="ltr">
+            {task.promptEn}
+          </p>
+          {arabicVisible && task.promptAr ? (
+            <p className="mt-1 text-sm text-slate-600" dir="rtl">
+              {task.promptAr}
+            </p>
+          ) : null}
           <div className="mt-3">
             <Textarea
               value={answer}
@@ -296,9 +302,16 @@ export function LessonPage() {
       </div>
 
       <Modal open={feedbackOpen} title={t('lesson.feedback')} onClose={() => setFeedbackOpen(false)}>
-        <p className="whitespace-pre-line text-[15px] leading-8 text-slate-700" dir="auto">
-          {feedback}
-        </p>
+        {arabicVisible ? (
+          <p className="whitespace-pre-line text-[15px] leading-8 text-slate-700" dir="rtl">
+            {feedback}
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
+            <p className="text-sm font-semibold text-slate-600">{t('arabic.hidden')}</p>
+            <ArabicToggle />
+          </div>
+        )}
       </Modal>
     </div>
   );

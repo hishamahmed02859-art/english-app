@@ -14,6 +14,7 @@ import {
   Star,
   UserRound,
 } from 'lucide-react';
+import { ArabicToggle } from './ArabicToggle';
 import { useAuth } from '../contexts/AuthContext';
 import { cn } from '../lib/utils';
 
@@ -79,6 +80,7 @@ export function Layout() {
             <span className="hidden items-center gap-1 rounded-lg bg-orange-50 px-2 py-1 text-xs font-bold text-orange-700 sm:flex">
               <Flame size={14} /> {user?.streakDays ?? 0}
             </span>
+            <ArabicToggle compact />
             <button
               type="button"
               onClick={toggleLanguage}
