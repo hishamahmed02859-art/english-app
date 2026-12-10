@@ -102,7 +102,7 @@
     "questionOf": "Question {{current}} of {{total}}",
     "submit": "See my level",
     "resultTitle": "Your level",
-    "yourLevel": "The level that fits you",
+    "yourLevel": "Your level is {{level}}",
     "strengths": "Your strengths",
     "weaknesses": "Needs work",
     "continue": "Let's go",

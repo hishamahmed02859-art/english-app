@@ -102,7 +102,7 @@
     "questionOf": "سؤال {{current}} من {{total}}",
     "submit": "شوف نتيجتي",
     "resultTitle": "مستواك",
-    "yourLevel": "المستوى المناسب ليك",
+    "yourLevel": "مستواك الحالي {{level}}",
     "strengths": "نقاط قوتك",
     "weaknesses": "محتاج تشتغل على",
     "continue": "يلا نبدأ",

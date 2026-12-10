@@ -94,8 +94,8 @@ export function PlacementPage() {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
         <Card>
-          <p className="text-sm font-semibold text-slate-500">{t('placement.resultTitle')}</p>
-          <p className="mt-1 text-5xl font-black text-brand-700">{result.level}</p>
+          <h1 className="text-2xl font-black text-slate-900">{t('placement.yourLevel', { level: result.level })}</h1>
+          <p className="mt-1 text-5xl font-black text-brand-700" dir="ltr">{result.level}</p>
           <p className="mt-2 text-sm text-slate-500">
             {t('common.score')}: {result.correctCount}/{result.total} ·{' '}
             {result.source === 'ai' ? t('placement.sourceAi') : t('placement.sourceFallback')}
