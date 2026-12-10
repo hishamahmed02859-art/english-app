@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Film, Plus, Trash2 } from 'lucide-react';
+import { Film, MessageSquarePlus, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -10,7 +10,7 @@ import { Skeleton } from '../components/Skeleton';
 import { useAuth } from '../contexts/AuthContext';
 import { apiErrorMessage } from '../lib/api';
 import { adminApi } from '../lib/endpoints';
-import type { AdminLessonResult, AdminVideo, CefrLevel } from '../lib/types';
+import type { AdminFeedbackItem, AdminLessonResult, AdminVideo, CefrLevel } from '../lib/types';
 
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -20,6 +20,7 @@ export function AdminPage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [aiConfigured, setAiConfigured] = useState(true);
   const [videos, setVideos] = useState<AdminVideo[]>([]);
+  const [feedback, setFeedback] = useState<AdminFeedbackItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -50,6 +51,7 @@ export function AdminPage() {
       setAllowed(status.admin);
       setAiConfigured(status.aiConfigured);
       setVideos(await adminApi.videos());
+      setFeedback((await adminApi.feedback()).items);
     } catch (caught) {
       setAllowed(false);
       setError(apiErrorMessage(caught));
@@ -92,6 +94,16 @@ export function AdminPage() {
       await adminApi.removeVideo(id);
       setVideos(await adminApi.videos());
       setNotice(t('admin.videoDeleted'));
+    } catch (caught) {
+      setError(apiErrorMessage(caught));
+    }
+  };
+
+  const setFeedbackStatus = async (id: number, status: 'read' | 'closed') => {
+    setError('');
+    try {
+      const updated = await adminApi.setFeedbackStatus(id, status);
+      setFeedback((current) => current.map((item) => (item.id === id ? updated : item)));
     } catch (caught) {
       setError(apiErrorMessage(caught));
     }
@@ -168,6 +180,53 @@ export function AdminPage() {
           {notice}
         </div>
       ) : null}
+
+      <Card className="space-y-3">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
+          <MessageSquarePlus size={18} /> {t('feedback.adminTitle')}
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">
+            {feedback.filter((item) => item.status === 'new').length}
+          </span>
+        </h2>
+        {feedback.length === 0 ? (
+          <p className="text-sm text-slate-500">{t('feedback.adminEmpty')}</p>
+        ) : (
+          <ul className="space-y-2">
+            {feedback.map((item) => (
+              <li key={item.id} className="rounded-xl border border-slate-200 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">
+                    {t(`feedback.kind${item.kind === 'bug' ? 'Bug' : item.kind === 'idea' ? 'Idea' : 'Other'}`)}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-400" dir="ltr">
+                    {item.userEmail} · {new Date(item.createdAt).toLocaleString('en-GB')}
+                  </span>
+                </div>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{item.message}</p>
+                {item.page ? (
+                  <p className="mt-1 text-xs text-slate-400" dir="ltr">
+                    {t('feedback.from')} {item.page}
+                  </p>
+                ) : null}
+                <div className="mt-2 flex gap-2">
+                  {item.status === 'new' ? (
+                    <Button size="sm" variant="secondary" onClick={() => setFeedbackStatus(item.id, 'read')}>
+                      {t('feedback.markRead')}
+                    </Button>
+                  ) : null}
+                  {item.status !== 'closed' ? (
+                    <Button size="sm" variant="ghost" onClick={() => setFeedbackStatus(item.id, 'closed')}>
+                      {t('feedback.markClosed')}
+                    </Button>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-400">{t('feedback.statusClosed')}</span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <Card className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">

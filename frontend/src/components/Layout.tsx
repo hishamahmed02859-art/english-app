@@ -14,6 +14,7 @@ import {
   Settings,
   Star,
   UserRound,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { ArabicToggle } from './ArabicToggle';
 import { SpeechRate } from './SpeechRate';
@@ -28,6 +29,7 @@ const navItems = [
   { to: '/practice', key: 'nav.practice', icon: Gamepad2 },
   { to: '/vocabulary', key: 'nav.vocabulary', icon: GraduationCap },
   { to: '/profile', key: 'nav.profile', icon: UserRound },
+  { to: '/feedback', key: 'nav.feedback', icon: MessageSquarePlus },
 ];
 
 export function Layout() {

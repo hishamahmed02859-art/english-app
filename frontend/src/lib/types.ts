@@ -250,3 +250,19 @@ export interface ProfileOverview {
   dailyTasks: { done: number; total: number };
   activity: ProfileActivityDay[];
 }
+
+export type FeedbackKind = 'bug' | 'idea' | 'other';
+
+export interface FeedbackItem {
+  id: number;
+  kind: FeedbackKind;
+  message: string;
+  page: string | null;
+  status: 'new' | 'read' | 'closed';
+  createdAt: string;
+}
+
+export interface AdminFeedbackItem extends FeedbackItem {
+  userName: string;
+  userEmail: string;
+}

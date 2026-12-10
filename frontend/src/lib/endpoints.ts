@@ -1,9 +1,12 @@
 import { deleteData, getData, patchData, postData } from './api';
 import type {
+  AdminFeedbackItem,
   AdminLessonResult,
   AdminVideo,
   ChatMessage,
   DailyTask,
+  FeedbackItem,
+  FeedbackKind,
   LessonDetail,
   LessonSummary,
   LevelSummary,
@@ -142,6 +145,13 @@ export const dailyTasksApi = {
   complete: (id: number) => postData<DailyTask>(`/daily-tasks/${id}/complete`),
 };
 
+export const feedbackApi = {
+  send: (body: { kind: FeedbackKind; message: string; page?: string }) =>
+    postData<FeedbackItem>('/feedback', body),
+  mine: () => getData<FeedbackItem[]>('/feedback/mine'),
+  remove: (id: number) => deleteData<{ deleted: boolean }>(`/feedback/${id}`),
+};
+
 export const adminApi = {
   status: () => getData<{ admin: boolean; aiConfigured: boolean; videos: number }>('/admin/status'),
   videos: () => getData<AdminVideo[]>('/admin/videos'),
@@ -163,4 +173,8 @@ export const adminApi = {
     taskType?: 'writing' | 'speaking' | 'quiz';
   }) => postData<AdminLessonResult>('/admin/lessons', body),
   removeLesson: (id: number) => deleteData<{ deleted: boolean }>(`/admin/lessons/${id}`),
+  feedback: () =>
+    getData<{ items: AdminFeedbackItem[]; counts: Array<{ status: string; count: number }> }>('/admin/feedback'),
+  setFeedbackStatus: (id: number, status: 'new' | 'read' | 'closed') =>
+    patchData<AdminFeedbackItem>(`/admin/feedback/${id}`, { status }),
 };

@@ -14,6 +14,7 @@ import { levelsRouter } from './routes/levels';
 import { placementRouter } from './routes/placement';
 import { practiceRouter } from './routes/practice';
 import { profileRouter } from './routes/profile';
+import { feedbackRouter } from './routes/feedback';
 import { roleplayRouter } from './routes/roleplay';
 import { tasksRouter } from './routes/tasks';
 import { vocabularyRouter } from './routes/vocabulary';
@@ -57,6 +58,7 @@ app.use('/api/practice', practiceRouter);
 app.use('/api/vocabulary', vocabularyRouter);
 app.use('/api/daily-tasks', dailyTasksRouter);
 app.use('/api/profile', profileRouter);
+app.use('/api/feedback', feedbackRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

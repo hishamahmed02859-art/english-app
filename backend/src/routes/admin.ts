@@ -267,3 +267,51 @@ adminRouter.delete(
     return ok(res, { deleted: true });
   }),
 );
+
+interface FeedbackAdminRow {
+  id: number;
+  kind: string;
+  message: string;
+  page: string | null;
+  status: string;
+  created_at: string;
+  user_name: string;
+  user_email: string;
+}
+
+/** Everything beta testers sent, newest first, with who sent it. */
+adminRouter.get(
+  '/feedback',
+  asyncHandler(async (_req, res) => {
+    const { rows } = await query<FeedbackAdminRow>(
+      `SELECT f.id, f.kind, f.message, f.page, f.status, f.created_at,
+              u.name AS user_name, u.email AS user_email
+         FROM feedback f
+         JOIN users u ON u.id = f.user_id
+        ORDER BY f.created_at DESC
+        LIMIT 200`,
+    );
+    const counts = await query<{ status: string; count: number }>(
+      'SELECT status, COUNT(*)::int AS count FROM feedback GROUP BY status',
+    );
+    return ok(res, { items: rows, counts: counts.rows });
+  }),
+);
+
+adminRouter.patch(
+  '/feedback/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const status = z.enum(['new', 'read', 'closed']).parse(req.body?.status);
+    if (!Number.isInteger(id)) throw new AppError('Invalid id', 400);
+    const { rows } = await query<FeedbackAdminRow>(
+      `UPDATE feedback SET status = $2 WHERE id = $1
+       RETURNING id, kind, message, page, status, created_at,
+                 (SELECT name FROM users WHERE id = feedback.user_id) AS user_name,
+                 (SELECT email FROM users WHERE id = feedback.user_id) AS user_email`,
+      [id, status],
+    );
+    if (!rows[0]) throw new AppError('Not found', 404);
+    return ok(res, rows[0]);
+  }),
+);

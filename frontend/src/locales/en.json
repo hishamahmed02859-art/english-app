@@ -8,7 +8,8 @@
     "vocabulary": "Vocabulary",
     "profile": "Profile",
     "logout": "Log out",
-    "admin": "Admin"
+    "admin": "Admin",
+    "feedback": "Feedback"
   },
   "common": {
     "loading": "Loading...",
@@ -350,5 +351,27 @@
     "on": "Voice on",
     "off": "Voice off",
     "feedback": "Feedback"
+  },
+  "feedback": {
+    "title": "Your feedback",
+    "subtitle": "Tell us if something breaks or if you want something. The app is still in beta and your note counts.",
+    "kindBug": "Something broke",
+    "kindIdea": "I have an idea",
+    "kindOther": "Something else",
+    "placeholder": "What happened, which page you were on, what you did, and what you saw.",
+    "send": "Send feedback",
+    "sent": "Got it, thank you. We'll look at it.",
+    "tooShort": "Write at least a sentence.",
+    "mineTitle": "What you sent",
+    "empty": "You haven't sent anything yet.",
+    "delete": "Delete",
+    "statusNew": "New",
+    "statusRead": "Read",
+    "statusClosed": "Closed",
+    "adminTitle": "Learner feedback",
+    "adminEmpty": "No feedback yet.",
+    "markRead": "Mark read",
+    "markClosed": "Close",
+    "from": "From"
   }
 }

@@ -58,6 +58,18 @@ export const extraSchemaStatements: string[] = [
     created_at TIMESTAMP DEFAULT NOW()
 )`,
   `CREATE INDEX IF NOT EXISTS idx_videos_level ON videos(level_id)`,
+  // Beta feedback: a learner writes a bug or an idea, the owner reads it in the admin area.
+  `CREATE TABLE IF NOT EXISTS feedback (
+    id SERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind VARCHAR(20) NOT NULL DEFAULT 'bug' CHECK (kind IN ('bug','idea','other')),
+    message TEXT NOT NULL,
+    page VARCHAR(120),
+    status VARCHAR(20) NOT NULL DEFAULT 'new' CHECK (status IN ('new','read','closed')),
+    created_at TIMESTAMP DEFAULT NOW()
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_feedback_user ON feedback(user_id, created_at DESC)`,
   // Shared free-tier AI usage, kept per day so a restart does not forget it.
   `CREATE TABLE IF NOT EXISTS ai_usage (
     day DATE PRIMARY KEY,
