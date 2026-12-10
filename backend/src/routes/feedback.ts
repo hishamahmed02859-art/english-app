@@ -36,6 +36,17 @@ interface FeedbackRow {
   created_at: string;
 }
 
+function toFeedback(row: FeedbackRow) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    message: row.message,
+    page: row.page,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
 feedbackRouter.post(
   '/',
   feedbackLimit,
@@ -47,7 +58,7 @@ feedbackRouter.post(
        RETURNING id, kind, message, page, status, created_at`,
       [req.user!.id, body.kind, body.message, body.page || null],
     );
-    return ok(res, rows[0], 201);
+    return ok(res, toFeedback(rows[0]), 201);
   }),
 );
 
@@ -63,7 +74,7 @@ feedbackRouter.get(
         LIMIT 50`,
       [req.user!.id],
     );
-    return ok(res, rows);
+    return ok(res, rows.map(toFeedback));
   }),
 );
 

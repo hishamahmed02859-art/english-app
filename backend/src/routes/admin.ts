@@ -294,7 +294,19 @@ adminRouter.get(
     const counts = await query<{ status: string; count: number }>(
       'SELECT status, COUNT(*)::int AS count FROM feedback GROUP BY status',
     );
-    return ok(res, { items: rows, counts: counts.rows });
+    return ok(res, {
+      items: rows.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        message: row.message,
+        page: row.page,
+        status: row.status,
+        createdAt: row.created_at,
+        userName: row.user_name,
+        userEmail: row.user_email,
+      })),
+      counts: counts.rows,
+    });
   }),
 );
 
@@ -311,7 +323,17 @@ adminRouter.patch(
                  (SELECT email FROM users WHERE id = feedback.user_id) AS user_email`,
       [id, status],
     );
-    if (!rows[0]) throw new AppError('Not found', 404);
-    return ok(res, rows[0]);
+    const row = rows[0];
+    if (!row) throw new AppError('Not found', 404);
+    return ok(res, {
+      id: row.id,
+      kind: row.kind,
+      message: row.message,
+      page: row.page,
+      status: row.status,
+      createdAt: row.created_at,
+      userName: row.user_name,
+      userEmail: row.user_email,
+    });
   }),
 );

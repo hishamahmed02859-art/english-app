@@ -76,7 +76,7 @@ export function Layout() {
             </div>
           </div>
 
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden flex-wrap items-center justify-end gap-1 md:flex">
             {items.map((item) => (
               <NavLink
                 key={item.to}
