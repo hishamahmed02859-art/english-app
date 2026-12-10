@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../config/db';
 import { authenticate } from '../middleware/authenticate';
+import { buildCurriculumView } from '../services/curriculum';
 import { toPublicUser } from '../services/users';
 import { asyncHandler, ok } from '../utils/http';
 
@@ -13,16 +14,6 @@ interface LevelRow {
   code: string;
   title_ar: string;
   title_en: string;
-}
-
-interface LessonProgressRow {
-  id: number;
-  title_ar: string;
-  title_en: string;
-  order: number;
-  is_locked: boolean;
-  status: string | null;
-  completed_at: string | null;
 }
 
 interface PracticeRow {
@@ -54,26 +45,13 @@ profileRouter.get(
   asyncHandler(async (req, res) => {
     const user = req.user!;
 
-    const levelRows = await query<LevelRow>(
-      'SELECT id, code, title_ar, title_en FROM levels WHERE code = $1',
-      [user.current_level],
-    );
-    const level = levelRows.rows[0] ?? null;
+    // The curriculum view is the one place that decides what is unlocked, so the
+    // dashboard cannot drift from the lesson list the learner actually sees.
+    const curriculum = await buildCurriculumView(user);
+    const levelView = curriculum.find((entry) => entry.level.code === user.current_level) ?? null;
+    const lessonViews = levelView?.lessons ?? [];
 
-    const [lessons, practice, placement, totals, vocab, roleplay, daily, activity] = await Promise.all([
-      level
-        ? query<LessonProgressRow>(
-            `SELECT l.id, l.title_ar, l.title_en, l."order", l.is_locked,
-                    p.status, p.completed_at
-               FROM lessons l
-               LEFT JOIN user_lesson_progress p
-                 ON p.lesson_id = l.id AND p.user_id = $1
-              WHERE l.level_id = $2
-              ORDER BY l."order" ASC`,
-            [user.id, level.id],
-          )
-        : Promise.resolve({ rows: [] as LessonProgressRow[] }),
-
+    const [practice, placement, totals, vocab, roleplay, daily, activity] = await Promise.all([
       query<PracticeRow>(
         `SELECT kind,
                 COUNT(*)::int AS attempts,
@@ -167,9 +145,8 @@ profileRouter.get(
       ),
     ]);
 
-    const lessonRows = lessons.rows;
-    const completedInLevel = lessonRows.filter((row) => row.status === 'completed').length;
-    const nextLesson = lessonRows.find((row) => row.status !== 'completed' && !row.is_locked) ?? null;
+    const completedInLevel = lessonViews.filter((view) => view.status === 'completed').length;
+    const nextLesson = lessonViews.find((view) => view.status !== 'completed' && view.unlocked) ?? null;
 
     let placementScore: { correct: number; total: number } | null = null;
     const details = placement.rows[0]?.details;
@@ -184,25 +161,30 @@ profileRouter.get(
 
     return ok(res, {
       user: toPublicUser(user),
-      level: level
+      level: levelView
         ? {
-            code: level.code,
-            titleAr: level.title_ar,
-            titleEn: level.title_en,
-            totalLessons: lessonRows.length,
+            code: levelView.level.code,
+            titleAr: levelView.level.title_ar,
+            titleEn: levelView.level.title_en,
+            totalLessons: levelView.totalLessons,
             completedLessons: completedInLevel,
           }
         : null,
-      lessons: lessonRows.map((row) => ({
-        id: row.id,
-        titleAr: row.title_ar,
-        titleEn: row.title_en,
-        order: row.order,
-        locked: row.is_locked,
-        completed: row.status === 'completed',
+      lessons: lessonViews.map((view) => ({
+        id: view.lesson.id,
+        titleAr: view.lesson.title_ar,
+        titleEn: view.lesson.title_en,
+        order: view.lesson.order,
+        locked: !view.unlocked,
+        completed: view.status === 'completed',
       })),
       nextLesson: nextLesson
-        ? { id: nextLesson.id, titleAr: nextLesson.title_ar, titleEn: nextLesson.title_en, order: nextLesson.order }
+        ? {
+            id: nextLesson.lesson.id,
+            titleAr: nextLesson.lesson.title_ar,
+            titleEn: nextLesson.lesson.title_en,
+            order: nextLesson.lesson.order,
+          }
         : null,
       totals: {
         ...totals.rows[0],
