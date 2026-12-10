@@ -7,6 +7,7 @@ import { levelOrder } from '../services/curriculum';
 import { aiConfigured, chatJSON } from '../services/aiService';
 import { JSON_ONLY_REMINDER, LESSON_CONTENT_AGENT, systemMessage, userMessage } from '../services/prompts';
 import { chunkTranscript, fetchTranscript } from '../services/youtube';
+import { COURSE_VIDEO_ID, VIDEO_LEVEL_CHAPTERS, formatTimestamp } from '../data/videoChapters';
 
 const aiLessonSchema = z.object({
   title_ar: z.string().min(3),
@@ -234,6 +235,27 @@ async function main(): Promise<void> {
       taskCount += 1;
       }
     }
+  }
+
+  // The course video, once per level it actually covers: the video's own description
+  // marks the level chapters, and C2 is not in the video at all, so it gets no row.
+  for (const chapter of VIDEO_LEVEL_CHAPTERS) {
+    await query(
+      `INSERT INTO videos (youtube_id, url, title, level_id, notes)
+       SELECT $1, $2, $3, l.id, $4
+         FROM levels l
+        WHERE l.code = $5
+          AND NOT EXISTS (
+            SELECT 1 FROM videos v WHERE v.youtube_id = $1 AND v.level_id = l.id
+          )`,
+      [
+        COURSE_VIDEO_ID,
+        `https://www.youtube.com/watch?v=${COURSE_VIDEO_ID}&t=${chapter.startSeconds}s`,
+        `${chapter.code} - ${chapter.titleAr}`,
+        `Chapter ${formatTimestamp(chapter.startSeconds)} to ${formatTimestamp(chapter.endSeconds)} of the 100-hour course video, from its own description.`,
+        chapter.code,
+      ],
+    );
   }
 
   const counts = await query<{ levels: number; lessons: number; tasks: number }>(
