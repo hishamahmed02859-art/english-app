@@ -11,7 +11,7 @@ import {
   PlacementSkill,
 } from '../data/placementBank';
 import { authenticate } from '../middleware/authenticate';
-import { GUEST_PLACEMENT_ATTEMPTS, countGuestAiTurn } from '../middleware/guestLimits';
+import { GUEST_PLACEMENT_ATTEMPTS } from '../middleware/guestLimits';
 import { aiConfigured, chatJSON } from '../services/aiService';
 import { JSON_ONLY_REMINDER, systemMessage, userMessage } from '../services/prompts';
 import { CEFR_ORDER, CefrLevel, UserRow } from '../types/models';
@@ -304,8 +304,8 @@ placementRouter.post(
         throw new AppError('جربت اختبار المستوى كضيف. اعمل حساب مجاني عشان تعيده وتحفظ نتيجتك.', 429);
       }
     }
-    // Grading the spoken answers is an AI call, so it counts against the guest allowance.
-    countGuestAiTurn(req);
+    // The placement test keeps its own two-attempt ceiling, so it does not also spend
+    // the guest's chat allowance: a guest always gets his placement result.
     const paper = paperFor(req.user!.id);
     const byId = new Map(paper.questions.map((question) => [question.id, question] as const));
 
