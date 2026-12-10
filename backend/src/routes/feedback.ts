@@ -7,6 +7,46 @@ import { fail, AppError, asyncHandler, ok } from '../utils/http';
 
 export const feedbackRouter = Router();
 
+/**
+ * A visitor without an account can still write to us: the landing page footer points
+ * here, because a stranger who cannot register must have a real route to a person.
+ * It is deliberately tiny - one message, an optional name and address - and limited
+ * per network address rather than per account.
+ */
+const publicLimit = rateLimit({
+  windowMs: 60 * 60_000,
+  limit: 3,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip ?? 'anonymous',
+  handler: (_req, res) => {
+    fail(res, 'استلمنا كذا رسالة من الشبكة دي في الساعة الأخيرة. جرب تاني بعد شوية.', 429);
+  },
+});
+
+const publicFeedbackSchema = z.object({
+  kind: z.enum(['bug', 'idea', 'other']).default('other'),
+  message: z.string().trim().min(3, 'اكتب رسالتك الأول').max(2000),
+  name: z.string().trim().max(100).optional().default(''),
+  email: z.string().trim().max(255).optional().default(''),
+  page: z.string().trim().max(120).optional().default(''),
+});
+
+feedbackRouter.post(
+  '/public',
+  publicLimit,
+  asyncHandler(async (req, res) => {
+    const body = publicFeedbackSchema.parse(req.body);
+    const email = body.email && /.+@.+\..+/.test(body.email) ? body.email.toLowerCase() : null;
+    await query(
+      `INSERT INTO feedback (user_id, kind, message, page, contact_email, contact_name, source)
+       VALUES (NULL, $1, $2, $3, $4, $5, 'public')`,
+      [body.kind, body.message, body.page || null, email, body.name || null],
+    );
+    return ok(res, { received: true });
+  }),
+);
+
 feedbackRouter.use(authenticate);
 
 /** One learner cannot flood the inbox: five notes a minute is plenty for a person. */
