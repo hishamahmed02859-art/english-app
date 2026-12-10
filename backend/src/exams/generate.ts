@@ -123,7 +123,7 @@ function topUp(chosen: ExamItem[], kind: ExamItemKind, wanted: number, levels: s
 async function generateKind(blueprint: ExamBlueprint, kind: ExamItemKind): Promise<ExamItem[]> {
   const payload = await chatJSON<unknown>(
     [systemMessage(examKindAgent(blueprint, kind)), userMessage('ولّد العناصر الآن.')],
-    { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, maxTokens: MAX_TOKENS_BY_KIND[kind] },
+    { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, maxTokens: MAX_TOKENS_BY_KIND[kind], authoring: true },
   );
   const items: ExamItem[] = [];
   for (const raw of arrayFromPayload(payload, 'items')) {

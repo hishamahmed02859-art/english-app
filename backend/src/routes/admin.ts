@@ -190,7 +190,7 @@ adminRouter.post(
           systemMessage(LESSON_CONTENT_AGENT(titleAr, titleEn, context)),
           userMessage('اكتب الدرس الآن بالشكل المطلوب.'),
         ],
-        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1400 },
+        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1400, authoring: true },
       );
       const parsed = generatedSchema.parse(payload);
       lesson = {

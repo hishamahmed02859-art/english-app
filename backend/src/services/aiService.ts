@@ -28,6 +28,12 @@ export interface AiOptions {
   maxTokens?: number;
   /** Background work (seed, daily tasks) yields to interactive requests. */
   interactive?: boolean;
+  /**
+   * Authoring work only: prompts written by the app (lesson and exam items) that
+   * carry no learner words. Google's free tier may use prompts to improve its
+   * products, so Gemini is reachable from here and nowhere else.
+   */
+  authoring?: boolean;
 }
 
 const TIMEOUT_MS = 30_000;
@@ -396,7 +402,7 @@ let zaiInFlight = false;
 let zaiBusyUntil = 0;
 let zaiSpentDay: string | null = null;
 
-function providerOrder(): Array<'groq' | 'gemini' | 'zai'> {
+function providerOrder(authoring = false): Array<'groq' | 'gemini' | 'zai'> {
   const raw = (process.env.AI_PROVIDER_ORDER ?? env.AI_PROVIDER_ORDER ?? 'groq,zai')
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
@@ -404,7 +410,9 @@ function providerOrder(): Array<'groq' | 'gemini' | 'zai'> {
   const order = raw.filter((entry): entry is 'groq' | 'gemini' | 'zai' =>
     entry === 'groq' || entry === 'gemini' || entry === 'zai',
   );
-  return order.length > 0 ? order : ['groq', 'gemini', 'zai'];
+  const resolved: Array<'groq' | 'gemini' | 'zai'> = order.length > 0 ? order : ['groq', 'gemini', 'zai'];
+  // A learner's own words never leave for a provider that may train on them.
+  return authoring ? resolved : resolved.filter((provider) => provider !== 'gemini');
 }
 
 function zaiUsable(): boolean {
@@ -568,9 +576,10 @@ async function completeInOrder(
   temperature: number,
   maxTokens: number,
   startModel: string,
+  authoring = false,
 ): Promise<string> {
   let lastError: unknown = null;
-  for (const provider of providerOrder()) {
+  for (const provider of providerOrder(authoring)) {
     if (provider === 'groq') {
       try {
         return await callWithRotation(messages, temperature, maxTokens, startModel);
@@ -606,16 +615,17 @@ async function completeWithRetry(
   temperature: number,
   maxTokens: number,
   startModel: string,
+  authoring = false,
 ): Promise<string> {
   try {
-    return await completeInOrder(messages, temperature, maxTokens, startModel);
+    return await completeInOrder(messages, temperature, maxTokens, startModel, authoring);
   } catch (firstError) {
     const reason = firstError instanceof Error ? firstError.message : String(firstError);
     if (firstError instanceof AppError && /busy/i.test(firstError.message)) throw firstError;
     console.warn(`[ai] attempt 1 failed (${reason}); retrying once`);
     try {
       const estimate = estimateTokens(messages, maxTokens);
-      return await completeInOrder(messages, temperature, maxTokens, pickModel(estimate, true));
+      return await completeInOrder(messages, temperature, maxTokens, pickModel(estimate, true), authoring);
     } catch (secondError) {
       const secondReason = secondError instanceof Error ? secondError.message : String(secondError);
       throw new AppError(`AI request failed: ${secondReason}`, 502);
@@ -630,7 +640,7 @@ export async function chatComplete(
   const temperature = options.temperature ?? 0.7;
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_TOKENS;
   await ensureUsageLoaded();
-  const groqFirst = providerOrder()[0] === 'groq';
+  const groqFirst = providerOrder(options.authoring === true)[0] === 'groq';
   if (groqFirst && options.interactive === false) {
     // Background work yields to the learner: it waits for a quiet minute and for
     // room inside its own share of the shared budget instead of failing.
@@ -649,7 +659,7 @@ export async function chatComplete(
     reserveBudget(messages, maxTokens, options.interactive !== false);
     recordUsage(messages, maxTokens, model);
   }
-  return completeWithRetry(messages, temperature, maxTokens, model);
+  return completeWithRetry(messages, temperature, maxTokens, model, options.authoring === true);
 }
 
 export function parseJsonResponse<T>(raw: string): T {
