@@ -10,11 +10,11 @@ import { ProgressBar } from '../components/ProgressBar';
 import { Skeleton } from '../components/Skeleton';
 import { useAuth } from '../contexts/AuthContext';
 import { apiErrorMessage } from '../lib/api';
-import { practiceApi } from '../lib/endpoints';
+import { levelsApi, practiceApi } from '../lib/endpoints';
 import { speak, startListening } from '../lib/speech';
 import { SpeakButton } from '../components/SpeakButton';
 import { VoiceChat } from '../components/VoiceChat';
-import type { PracticeKind, PracticeSet } from '../lib/types';
+import type { LessonSummary, PracticeKind, PracticeSet } from '../lib/types';
 import { cn, shuffle } from '../lib/utils';
 
 const KINDS: PracticeKind[] = ['sentence', 'gapfill', 'audio', 'visual'];
@@ -30,7 +30,7 @@ function normalise(text: string): string {
 export function PracticePage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
 
   const lessonId = Number(params.get('lessonId') ?? 0);
   const kindParam = params.get('kind') as PracticeKind | null;
@@ -54,6 +54,9 @@ export function PracticePage() {
   const [explanation, setExplanation] = useState('');
   const [rightAnswer, setRightAnswer] = useState('');
   const [explaining, setExplaining] = useState(false);
+  const [pickerLessons, setPickerLessons] = useState<LessonSummary[]>([]);
+  const [pickerLoading, setPickerLoading] = useState(false);
+  const [pickerError, setPickerError] = useState('');
 
   const isRtl = i18n.language === 'ar';
 
@@ -85,6 +88,29 @@ export function PracticePage() {
   useEffect(() => {
     void load(kind);
   }, [kind, load]);
+
+  const levelCode = user?.currentLevel ?? 'A0';
+
+  /**
+   * Opening Practice from the nav has no lesson in the URL. Instead of a dead end,
+   * the learner gets the lessons of their own level to pick from.
+   */
+  const loadPicker = useCallback(async () => {
+    setPickerLoading(true);
+    setPickerError('');
+    try {
+      const data = await levelsApi.lessons(levelCode);
+      setPickerLessons(data.lessons ?? []);
+    } catch (caught) {
+      setPickerError(apiErrorMessage(caught));
+    } finally {
+      setPickerLoading(false);
+    }
+  }, [levelCode]);
+
+  useEffect(() => {
+    if (!lessonId) void loadPicker();
+  }, [lessonId, loadPicker]);
 
   const exercises = practiceSet?.exercises ?? [];
   const exercise = exercises[index];
@@ -193,17 +219,46 @@ export function PracticePage() {
   };
 
   if (!lessonId) {
+    const open = pickerLessons.filter((lesson) => !lesson.locked);
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">{t('practice.title')}</h1>
-        <EmptyState
-          title={t('practice.noLesson')}
-          action={
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{t('practice.title')}</h1>
+          <p className="text-sm text-slate-500">{t('practice.subtitle')}</p>
+        </div>
+        <Card>
+          <p className="text-sm font-semibold text-slate-600">{t('practice.pickLesson')}</p>
+          {pickerError ? (
+            <div className="mt-3">
+              <ErrorBanner message={pickerError} onRetry={() => void loadPicker()} />
+            </div>
+          ) : null}
+          {pickerLoading ? (
+            <div className="mt-3">
+              <Skeleton lines={4} />
+            </div>
+          ) : null}
+          {!pickerLoading && open.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">{t('practice.noLesson')}</p>
+          ) : null}
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {open.map((lesson) => (
+              <Link
+                key={lesson.id}
+                to={`/practice?lessonId=${lesson.id}&kind=${kind}`}
+                className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50"
+              >
+                <span className="text-xs font-bold text-slate-400">{lesson.order}</span>
+                <span className="mt-1 block">{isRtl ? lesson.titleAr : lesson.titleEn}</span>
+              </Link>
+            ))}
+          </div>
+          <div className="mt-4">
             <Link to="/levels">
-              <Button>{t('nav.levels')}</Button>
+              <Button variant="ghost">{t('nav.levels')}</Button>
             </Link>
-          }
-        />
+          </div>
+        </Card>
       </div>
     );
   }
