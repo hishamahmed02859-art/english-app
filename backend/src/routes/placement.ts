@@ -226,12 +226,25 @@ async function gradeSpeakingWithAi(
   }
 }
 
-function decideLevel(perLevel: Map<CefrLevel, { correct: number; total: number }>): CefrLevel {
+/**
+ * The level walks up while the learner is holding that level. Both halves have to
+ * hold: the level as a whole, and the multiple-choice items, which are the reading
+ * and grammar spine of the curriculum. Without that second condition a learner who
+ * speaks and listens well but cannot read the level would be placed above it, and
+ * the lessons that follow would be the wrong ones.
+ */
+function decideLevel(
+  perLevel: Map<CefrLevel, { correct: number; total: number }>,
+  perLevelChoice: Map<CefrLevel, { correct: number; total: number }>,
+): CefrLevel {
   let determined: CefrLevel = 'A0';
   for (const level of CEFR_ORDER) {
     const stats = perLevel.get(level);
     if (!stats || stats.total === 0) break;
-    if (stats.correct / stats.total >= 0.5) determined = level;
+    const choiceStats = perLevelChoice.get(level);
+    const levelHeld = stats.correct / stats.total >= 0.5;
+    const readingHeld = !choiceStats || choiceStats.total === 0 ? true : choiceStats.correct / choiceStats.total >= 0.5;
+    if (levelHeld && readingHeld) determined = level;
     else break;
   }
   return determined;
@@ -296,6 +309,7 @@ placementRouter.post(
     const usedAi = speakingGrades !== null;
 
     const perLevel = new Map<CefrLevel, { correct: number; total: number }>();
+    const perLevelChoice = new Map<CefrLevel, { correct: number; total: number }>();
     const perSkill = new Map<PlacementSkill, { correct: number; total: number }>();
     const perKind = new Map<PlacementKind, { correct: number; total: number }>();
     const details: Array<{
@@ -333,6 +347,13 @@ placementRouter.post(
       if (correct) levelStats.correct += 1;
       perLevel.set(question.level, levelStats);
 
+      if (question.kind === 'choice') {
+        const choiceStats = perLevelChoice.get(question.level) ?? { correct: 0, total: 0 };
+        choiceStats.total += 1;
+        if (correct) choiceStats.correct += 1;
+        perLevelChoice.set(question.level, choiceStats);
+      }
+
       const skillStats = perSkill.get(question.skill) ?? { correct: 0, total: 0 };
       skillStats.total += 1;
       if (correct) skillStats.correct += 1;
@@ -356,7 +377,7 @@ placementRouter.post(
       throw new AppError('None of the submitted answers matched the current paper', 400);
     }
 
-    const level = decideLevel(perLevel);
+    const level = decideLevel(perLevel, perLevelChoice);
     const { strengths, weaknesses } = summariseSkills(perSkill);
     const user: UserRow = req.user!;
 
@@ -371,6 +392,7 @@ placementRouter.post(
         correctCount,
         total: details.length,
         perLevel: Object.fromEntries(perLevel),
+        perLevelChoice: Object.fromEntries(perLevelChoice),
         perSkill: Object.fromEntries(perSkill),
         perKind: Object.fromEntries(perKind),
         strengths,
