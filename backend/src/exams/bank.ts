@@ -123,7 +123,11 @@ export const FALLBACK_A0_LISTEN: ListenWriteItem[] = [
   },
 ];
 
-export const FALLBACK_MCQ: McqItem[] = PLACEMENT_BANK.filter((question) => question.level !== 'C2').map(
+export const FALLBACK_MCQ: McqItem[] = PLACEMENT_BANK.filter(
+  // The placement bank now also holds listening and speaking items; an exam item
+  // here is multiple choice only, so those are skipped rather than mislabelled.
+  (question) => question.level !== 'C2' && question.kind === 'choice' && question.options.length === 4,
+).map(
   (question) => ({
     id: `fb-${question.id}`,
     kind: 'mcq' as const,
@@ -131,7 +135,7 @@ export const FALLBACK_MCQ: McqItem[] = PLACEMENT_BANK.filter((question) => quest
     prompt: question.question,
     options: question.options,
     correctIndex: question.correctIndex,
-    skill: question.skill,
+    skill: question.skill as McqItem['skill'],
   }),
 ).concat(FALLBACK_A0_MCQ);
 

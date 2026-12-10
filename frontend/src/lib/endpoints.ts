@@ -51,11 +51,8 @@ export const profileApi = {
 };
 
 export const placementApi = {
-  questions: (retake = false) =>
-    getData<{ questions: PlacementQuestion[]; source: 'ai' | 'fallback' }>(
-      retake ? '/placement/questions?retake=1' : '/placement/questions',
-    ),
-  submit: (answers: Array<{ questionId: string; answer: number }>) =>
+  questions: () => getData<{ questions: PlacementQuestion[]; source: 'bank'; version: number }>('/placement/questions'),
+  submit: (answers: Array<{ questionId: string; answer: number | string }>) =>
     postData<PlacementResult>('/placement/submit', { answers }),
 };
 

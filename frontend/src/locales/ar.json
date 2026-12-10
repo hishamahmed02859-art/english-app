@@ -116,7 +116,22 @@
     "none": "لا شيء",
     "reviewTitle": "راجع غلطاتك",
     "noAnswer": "ما جاوبتش",
-    "placementHint": "اختبار قصير من 20 سؤال يحدد مستواك من A0 لـ C1"
+    "placementHint": "اختبار قصير من 20 سؤال يحدد مستواك من A0 لـ C1",
+    "introChoice": "١٠ أسئلة اختيار من متعدد",
+    "introSpeaking": "٥ أسئلة بتتكلم فيها بالميكروفون",
+    "introListening": "٥ أسئلة بتسمع فيها جملة وتكتبها",
+    "kindChoice": "اختيار متعدد",
+    "kindSpeaking": "كلام",
+    "kindListening": "استماع",
+    "skillListening": "الاستماع",
+    "skillSpeaking": "الكلام",
+    "playAudio": "اسمع الجملة",
+    "typeWhatYouHeard": "اكتب اللي سمعته",
+    "speakingHint": "اتكلم في الميكروفون وجاوب السؤال بصوتك.",
+    "speakingPressMic": "دوس على الميكروفون واتكلم",
+    "speakingFallback": "مفيش ميكروفون؟ اكتب إجابتك هنا",
+    "answerFirst": "جاوب السؤال ده الأول عشان تكمل",
+    "scoreOf": "النتيجة: {{score}} من {{total}}"
   },
   "levels": {
     "title": "المستويات",

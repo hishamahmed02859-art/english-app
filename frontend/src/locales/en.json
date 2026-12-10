@@ -116,7 +116,22 @@
     "none": "None",
     "reviewTitle": "Review your mistakes",
     "noAnswer": "Not answered",
-    "placementHint": "20 quick questions that place you between A0 and C1"
+    "placementHint": "20 quick questions that place you between A0 and C1",
+    "introChoice": "10 multiple-choice questions",
+    "introSpeaking": "5 speaking questions with the microphone",
+    "introListening": "5 listening questions where you type what you hear",
+    "kindChoice": "Multiple choice",
+    "kindSpeaking": "Speaking",
+    "kindListening": "Listening",
+    "skillListening": "Listening",
+    "skillSpeaking": "Speaking",
+    "playAudio": "Play the sentence",
+    "typeWhatYouHeard": "Type what you heard",
+    "speakingHint": "Speak into the microphone and answer the question out loud.",
+    "speakingPressMic": "Tap the microphone and talk",
+    "speakingFallback": "No microphone? Type your answer here",
+    "answerFirst": "Answer this question to continue",
+    "scoreOf": "Score: {{score}} of {{total}}"
   },
   "levels": {
     "title": "Levels",

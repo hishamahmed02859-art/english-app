@@ -85,21 +85,26 @@ export interface DailyTask {
   relatedLessonId: number | null;
 }
 
+export type PlacementKind = 'choice' | 'listening' | 'speaking';
+
 export interface PlacementQuestion {
   id: string;
   level: CefrLevel;
+  kind: PlacementKind;
   question: string;
   options: string[];
-  skill: 'grammar' | 'vocabulary' | 'reading';
+  skill: 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking';
+  /** Listening only: the sentence the device reads out loud. */
+  speakText?: string;
 }
 
 export interface PlacementReviewItem {
   questionId: string;
   question: string;
+  kind?: PlacementKind;
   options: string[];
   correctIndex: number;
   correctAnswer: string;
-  givenIndex: number | null;
   givenAnswer: string;
   correct: boolean;
   skill: string;
@@ -112,7 +117,9 @@ export interface PlacementResult {
   weaknesses: string[];
   correctCount: number;
   total: number;
-  source: 'ai' | 'fallback';
+  source: 'bank';
+  perKind?: Partial<Record<PlacementKind, { correct: number; total: number }>>;
+  speakingGradedBy?: 'ai' | 'keywords';
   review?: PlacementReviewItem[];
 }
 

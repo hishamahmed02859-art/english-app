@@ -1,55 +1,68 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../config/db';
-import { PLACEMENT_BANK, PlacementQuestion, PlacementSkill } from '../data/placementBank';
+import {
+  CHOICE_DRAW,
+  ORAL_DRAW,
+  PLACEMENT_BANK_VERSION,
+  PLACEMENT_POOL,
+  PlacementKind,
+  PlacementQuestion,
+  PlacementSkill,
+} from '../data/placementBank';
 import { authenticate } from '../middleware/authenticate';
 import { aiConfigured, chatJSON } from '../services/aiService';
-import { JSON_ONLY_REMINDER, PLACEMENT_TEST_AGENT, systemMessage, userMessage } from '../services/prompts';
+import { JSON_ONLY_REMINDER, systemMessage, userMessage } from '../services/prompts';
 import { CEFR_ORDER, CefrLevel, UserRow } from '../types/models';
 import { AppError, asyncHandler, ok } from '../utils/http';
 
 export const placementRouter = Router();
 
-const AI_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const FALLBACK_CACHE_TTL_MS = 5 * 60 * 1000;
-
-interface QuestionSet {
+interface Paper {
   questions: PlacementQuestion[];
-  source: 'ai' | 'fallback';
   createdAt: number;
 }
 
-const questionSets = new Map<string, QuestionSet>();
-const MAX_CACHED_SETS = 2000;
-const GRADING_WINDOW_MS = 6 * 60 * 60 * 1000;
+const papers = new Map<string, Paper>();
+const MAX_CACHED_PAPERS = 4000;
 
-const aiQuestionSchema = z.object({
-  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']),
-  question: z.string().min(5),
-  options: z.array(z.string().min(1)).length(4),
-  correctIndex: z.number().int().min(0).max(3),
-  skill: z.enum(['grammar', 'vocabulary', 'reading']),
-});
-
-const aiPayloadSchema = z.object({ questions: z.array(aiQuestionSchema).min(8) });
-
-function isFresh(set: QuestionSet | null): set is QuestionSet {
-  if (!set) return false;
-  const ttl = set.source === 'ai' ? AI_CACHE_TTL_MS : FALLBACK_CACHE_TTL_MS;
-  return Date.now() - set.createdAt < ttl;
-}
-
-function shuffle<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+/**
+ * A small deterministic generator. The paper is drawn from the user's own seed, so
+ * the same account always gets the same paper - the learner can trust the result -
+ * while two accounts get different ones. No AI call is involved, so a paper cannot
+ * change between two requests either.
+ */
+function seededRandom(seed: string): () => number {
+  let hash = 1779033703 ^ seed.length;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = Math.imul(hash ^ seed.charCodeAt(index), 3432918353);
+    hash = (hash << 13) | (hash >>> 19);
   }
-  return copy;
+  let state = hash >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-function shuffleOptions<T extends { options: string[]; correctIndex: number }>(question: T): T {
-  const order = shuffle(question.options.map((_option, index) => index));
+function seededPick<T>(items: T[], count: number, random: () => number): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy.slice(0, count);
+}
+
+function seededShuffleOptions(question: PlacementQuestion, random: () => number): PlacementQuestion {
+  if (question.kind !== 'choice' || question.options.length < 2) return question;
+  const order = question.options.map((_option, index) => index);
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    [order[index], order[swap]] = [order[swap], order[index]];
+  }
   return {
     ...question,
     options: order.map((index) => question.options[index]),
@@ -57,107 +70,169 @@ function shuffleOptions<T extends { options: string[]; correctIndex: number }>(q
   };
 }
 
-function normalise(questions: Array<Omit<PlacementQuestion, 'id'>>): PlacementQuestion[] {
-  return questions.map((question, index) => ({ ...question, id: `q${index + 1}` }));
-}
+function drawPaper(userId: string): PlacementQuestion[] {
+  const random = seededRandom(`${userId}:placement:v${PLACEMENT_BANK_VERSION}`);
+  const byKind = (kind: PlacementKind) => PLACEMENT_POOL.filter((question) => question.kind === kind);
 
-async function generateWithAi(): Promise<PlacementQuestion[]> {
-  const payload = await chatJSON<unknown>(
-    [systemMessage(PLACEMENT_TEST_AGENT), userMessage('ولّد الأسئلة الآن.')],
-    { temperature: 0.5, jsonReminder: JSON_ONLY_REMINDER },
-  );
-  const parsed = aiPayloadSchema.parse(payload);
-  return normalise(
-    parsed.questions.map((question) => ({
-      level: question.level,
-      question: question.question,
-      options: question.options,
-      correctIndex: question.correctIndex,
-      skill: question.skill,
-    })),
-  );
-}
-
-const PLACEMENT_DRAW: Array<{ level: CefrLevel; count: number }> = [
-  { level: 'A0', count: 4 },
-  { level: 'A1', count: 4 },
-  { level: 'A2', count: 4 },
-  { level: 'B1', count: 4 },
-  { level: 'B2', count: 2 },
-  { level: 'C1', count: 2 },
-];
-
-function drawFromBank(): PlacementQuestion[] {
-  const pool = PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest);
-  const picked: Array<Omit<PlacementQuestion, 'id'>> = [];
-  for (const { level, count } of PLACEMENT_DRAW) {
-    const inLevel = shuffle(pool.filter((question) => question.level === level));
-    picked.push(...inLevel.slice(0, count));
-  }
-  return normalise(picked.map(shuffleOptions));
-}
-
-async function buildQuestionSet(): Promise<QuestionSet> {
-  if (aiConfigured) {
-    try {
-      const generated = await generateWithAi();
-      const questions = [...generated];
-      for (const fallback of PLACEMENT_BANK) {
-        if (questions.length >= 20) break;
-        questions.push(fallback);
-      }
-      if (questions.length > generated.length) {
-        console.warn(
-          `[placement] AI returned ${generated.length} questions; filled ${questions.length - generated.length} from the built-in bank`,
-        );
-      }
-      return { questions: normalise(questions).slice(0, 20), source: 'ai', createdAt: Date.now() };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      console.warn(`[placement] AI generation failed (${reason}); using the built-in question bank`);
-    }
+  const choices: PlacementQuestion[] = [];
+  for (const { level, count } of CHOICE_DRAW) {
+    const inLevel = byKind('choice').filter((question) => question.level === level);
+    choices.push(...seededPick(inLevel, count, random));
   }
 
-  if (!aiConfigured) console.warn('[placement] AI is not configured; using the built-in question bank');
+  const speaking = seededPick(
+    byKind('speaking').filter((question) => ORAL_DRAW.includes(question.level)),
+    ORAL_DRAW.length,
+    random,
+  );
+  // One per level, in level order, so the spoken part walks up the same ladder.
+  const speakingInOrder = ORAL_DRAW.map((level) => speaking.find((question) => question.level === level)).filter(
+    (question): question is PlacementQuestion => Boolean(question),
+  );
+
+  const listening = seededPick(
+    byKind('listening').filter((question) => ORAL_DRAW.includes(question.level)),
+    ORAL_DRAW.length,
+    random,
+  );
+  const listeningInOrder = ORAL_DRAW.map((level) => listening.find((question) => question.level === level)).filter(
+    (question): question is PlacementQuestion => Boolean(question),
+  );
+
+  const ordered = [
+    ...choices.map((question) => seededShuffleOptions(question, random)),
+    ...speakingInOrder,
+    ...listeningInOrder,
+  ];
+
+  return ordered.map((question, index) => ({ ...question, id: `${question.id}-${index + 1}` }));
+}
+
+function paperFor(userId: string): Paper {
+  const key = `${userId}:v${PLACEMENT_BANK_VERSION}`;
+  const cached = papers.get(key);
+  if (cached) return cached;
+  const paper = { questions: drawPaper(userId), createdAt: Date.now() };
+  papers.set(key, paper);
+  if (papers.size > MAX_CACHED_PAPERS) {
+    const oldest = [...papers.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt);
+    for (const [entry] of oldest.slice(0, papers.size - MAX_CACHED_PAPERS)) papers.delete(entry);
+  }
+  return paper;
+}
+
+/** What the learner may see: never the answer key, never the reference answer. */
+function publicQuestion(question: PlacementQuestion) {
   return {
-    questions: drawFromBank(),
-    source: 'fallback',
-    createdAt: Date.now(),
+    id: question.id,
+    level: question.level,
+    kind: question.kind,
+    question: question.question,
+    options: question.options,
+    skill: question.skill,
+    // The device reads this out loud for a listening item, so the client needs it.
+    speakText: question.kind === 'listening' ? question.speakText : undefined,
   };
 }
 
-function trimQuestionSets(): void {
-  if (questionSets.size <= MAX_CACHED_SETS) return;
-  const oldest = [...questionSets.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt);
-  for (const [key] of oldest.slice(0, questionSets.size - MAX_CACHED_SETS)) questionSets.delete(key);
+const DIGIT_WORDS: Record<string, string> = {
+  '0': 'zero',
+  '1': 'one',
+  '2': 'two',
+  '3': 'three',
+  '4': 'four',
+  '5': 'five',
+  '6': 'six',
+  '7': 'seven',
+  '8': 'eight',
+  '9': 'nine',
+  '10': 'ten',
+  '11': 'eleven',
+  '12': 'twelve',
+  '20': 'twenty',
+  '30': 'thirty',
+};
+
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .map((token) => DIGIT_WORDS[token] ?? token)
+    .filter(Boolean);
 }
 
-async function getQuestionSet(userId: string, options: { retake?: boolean } = {}): Promise<QuestionSet> {
-  const existing = questionSets.get(userId) ?? null;
-  if (!options.retake && isFresh(existing)) return existing;
-  const set = await buildQuestionSet();
-  questionSets.set(userId, set);
-  trimQuestionSets();
-  return set;
+/**
+ * Listening is typed from what was heard, so it is graded on meaning rather than
+ * an exact string: most of the reference words have to be there, in any order.
+ */
+function heardEnough(expected: string, given: string): boolean {
+  const target = words(expected);
+  const said = new Set(words(given));
+  if (target.length === 0 || said.size === 0) return false;
+  const hits = target.filter((token) => said.has(token)).length;
+  return hits / target.length >= 0.6;
 }
 
-function currentQuestionSet(userId: string): QuestionSet | null {
-  const set = questionSets.get(userId) ?? null;
-  if (!set) return null;
-  return Date.now() - set.createdAt < GRADING_WINDOW_MS ? set : null;
+/** Speaking fallback when the AI cannot grade: most of the expected ideas are there. */
+function saidEnough(question: PlacementQuestion, given: string): boolean {
+  const groups = question.keywords ?? [];
+  if (groups.length === 0) return words(given).length >= 6;
+  const said = new Set(words(given));
+  const matched = groups.filter((group) => group.split('|').some((option) => said.has(option.trim().toLowerCase()))).length;
+  return matched / groups.length >= 0.5;
 }
 
-function toAnswerIndex(question: PlacementQuestion, answer: number | string): number | null {
-  if (typeof answer === 'number') {
-    return Number.isInteger(answer) && answer >= 0 && answer < question.options.length ? answer : null;
+interface SpeakingGrade {
+  id: string;
+  pass: boolean;
+}
+
+const speakingGradeSchema = z.object({
+  results: z.array(z.object({ id: z.string(), pass: z.boolean() })),
+});
+
+/**
+ * The five spoken answers are graded together in one call, so the spoken part costs
+ * a single request rather than five. If the provider is unavailable the keyword
+ * check above decides instead, and the result says which way it was graded.
+ */
+async function gradeSpeakingWithAi(
+  items: Array<{ question: PlacementQuestion; answer: string }>,
+): Promise<Map<string, boolean> | null> {
+  if (!aiConfigured || items.length === 0) return null;
+  try {
+    const payload = await chatJSON<unknown>(
+      [
+        systemMessage(
+          'أنت مصحح اختبار تحديد مستوى إنجليزي لمتحدث عربي. لكل بند: مستوى CEFR، والمطلوب من المتعلم، والإجابة المرجعية، وإجابة المتعلم (نص محوّل من كلامه). ' +
+            'احكم هل إجابته كافية لمستواه: هل فهم المطلوب وأجاب إجابة مفهومة ومناسبة للمستوى؟ لا تشترط تطابق النص، ولا تعاقب على أخطاء بسيطة تحت مستوى البند. ' +
+            'أعد JSON فقط: {"results":[{"id":"...","pass":true}]} بنفس ترتيب البنود، من غير أي كلام إضافي.',
+        ),
+        userMessage(
+          JSON.stringify(
+            items.map(({ question, answer }) => ({
+              id: question.id,
+              level: question.level,
+              task: question.question,
+              reference: question.expected ?? '',
+              answer,
+            })),
+          ),
+        ),
+      ],
+      { temperature: 0.1, jsonReminder: JSON_ONLY_REMINDER, model: 'strong' },
+    );
+    const parsed = speakingGradeSchema.parse(payload);
+    const grades = new Map<string, boolean>();
+    for (const result of parsed.results) grades.set(result.id, result.pass);
+    return grades;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(`[placement] speaking grading fell back to the keyword check (${reason})`);
+    return null;
   }
-  const trimmed = answer.trim();
-  const asNumber = Number(trimmed);
-  if (trimmed !== '' && Number.isInteger(asNumber) && asNumber >= 0 && asNumber < 4) return asNumber;
-  const optionIndex = question.options.findIndex(
-    (option) => option.trim().toLowerCase() === trimmed.toLowerCase(),
-  );
-  return optionIndex === -1 ? null : optionIndex;
 }
 
 function decideLevel(perLevel: Map<CefrLevel, { correct: number; total: number }>): CefrLevel {
@@ -189,11 +264,12 @@ placementRouter.get(
   '/questions',
   authenticate,
   asyncHandler(async (req, res) => {
-    const retake = req.query.retake === '1' || req.query.retake === 'true';
-    const set = await getQuestionSet(req.user!.id, { retake });
+    // Retaking keeps the same paper on purpose: the result has to be comparable.
+    const paper = paperFor(req.user!.id);
     return ok(res, {
-      questions: set.questions.map(({ correctIndex: _correctIndex, ...rest }) => rest),
-      source: set.source,
+      questions: paper.questions.map(publicQuestion),
+      source: 'bank',
+      version: PLACEMENT_BANK_VERSION,
     });
   }),
 );
@@ -214,22 +290,51 @@ placementRouter.post(
   authenticate,
   asyncHandler(async (req, res) => {
     const body = submitSchema.parse(req.body);
-    const set = currentQuestionSet(req.user!.id);
-    if (!set) {
-      throw new AppError('This placement test has expired. Start it again to get a fresh set of questions.', 400);
-    }
-    const byId = new Map(set.questions.map((question) => [question.id, question] as const));
+    const paper = paperFor(req.user!.id);
+    const byId = new Map(paper.questions.map((question) => [question.id, question] as const));
+
+    const answerFor = (id: string) => body.answers.find((entry) => entry.questionId === id)?.answer;
+
+    const speakingItems = paper.questions
+      .filter((question) => question.kind === 'speaking')
+      .map((question) => {
+        const given = answerFor(question.id);
+        return { question, answer: typeof given === 'string' ? given : '' };
+      });
+    const speakingGrades = await gradeSpeakingWithAi(speakingItems.filter((item) => item.answer.trim().length > 0));
+    const usedAi = speakingGrades !== null;
 
     const perLevel = new Map<CefrLevel, { correct: number; total: number }>();
     const perSkill = new Map<PlacementSkill, { correct: number; total: number }>();
-    const details: Array<{ questionId: string; level: CefrLevel; skill: PlacementSkill; correct: boolean }> = [];
+    const perKind = new Map<PlacementKind, { correct: number; total: number }>();
+    const details: Array<{
+      questionId: string;
+      level: CefrLevel;
+      skill: PlacementSkill;
+      kind: PlacementKind;
+      correct: boolean;
+    }> = [];
     let correctCount = 0;
 
-    for (const answer of body.answers) {
-      const question = byId.get(answer.questionId);
-      if (!question) continue;
-      const given = toAnswerIndex(question, answer.answer);
-      const correct = given !== null && given === question.correctIndex;
+    for (const question of paper.questions) {
+      const given = answerFor(question.id);
+      let correct = false;
+
+      if (question.kind === 'choice') {
+        const asNumber = typeof given === 'number' ? given : Number(given);
+        correct =
+          Number.isInteger(asNumber) && asNumber >= 0 && asNumber < question.options.length
+            ? asNumber === question.correctIndex
+            : false;
+      } else if (typeof given === 'string' && given.trim().length > 0) {
+        if (question.kind === 'listening') {
+          correct = heardEnough(question.expected ?? question.speakText ?? '', given);
+        } else {
+          const fromAi = speakingGrades?.get(question.id);
+          correct = fromAi === undefined ? saidEnough(question, given) : fromAi;
+        }
+      }
+
       if (correct) correctCount += 1;
 
       const levelStats = perLevel.get(question.level) ?? { correct: 0, total: 0 };
@@ -242,54 +347,73 @@ placementRouter.post(
       if (correct) skillStats.correct += 1;
       perSkill.set(question.skill, skillStats);
 
-      details.push({ questionId: question.id, level: question.level, skill: question.skill, correct });
+      const kindStats = perKind.get(question.kind) ?? { correct: 0, total: 0 };
+      kindStats.total += 1;
+      if (correct) kindStats.correct += 1;
+      perKind.set(question.kind, kindStats);
+
+      details.push({
+        questionId: question.id,
+        level: question.level,
+        skill: question.skill,
+        kind: question.kind,
+        correct,
+      });
     }
 
     if (details.length === 0) {
-      throw new AppError('None of the submitted answers matched the current question set', 400);
+      throw new AppError('None of the submitted answers matched the current paper', 400);
     }
 
     const level = decideLevel(perLevel);
     const { strengths, weaknesses } = summariseSkills(perSkill);
     const user: UserRow = req.user!;
 
-    await query(
-      'UPDATE users SET current_level = $2, placement_done = TRUE WHERE id = $1',
-      [user.id, level],
-    );
-    await query(
-      `INSERT INTO placement_results (user_id, level_determined, details)
-       VALUES ($1, $2, $3)`,
-      [
-        user.id,
-        level,
-        JSON.stringify({
-          source: set.source,
-          correctCount,
-          total: details.length,
-          perLevel: Object.fromEntries(perLevel),
-          perSkill: Object.fromEntries(perSkill),
-          strengths,
-          weaknesses,
-          answers: details,
-        }),
-      ],
-    );
+    await query('UPDATE users SET current_level = $2, placement_done = TRUE WHERE id = $1', [user.id, level]);
+    await query(`INSERT INTO placement_results (user_id, level_determined, details) VALUES ($1, $2, $3)`, [
+      user.id,
+      level,
+      JSON.stringify({
+        source: 'bank',
+        bankVersion: PLACEMENT_BANK_VERSION,
+        speakingGradedBy: usedAi ? 'ai' : 'keywords',
+        correctCount,
+        total: details.length,
+        perLevel: Object.fromEntries(perLevel),
+        perSkill: Object.fromEntries(perSkill),
+        perKind: Object.fromEntries(perKind),
+        strengths,
+        weaknesses,
+        answers: details,
+      }),
+    ]);
 
-    const review = body.answers
-      .map((answer) => {
-        const question = byId.get(answer.questionId);
-        if (!question) return null;
-        const given = toAnswerIndex(question, answer.answer);
+    const review = paper.questions
+      .map((question) => {
+        const given = answerFor(question.id);
+        const detail = details.find((item) => item.questionId === question.id);
+        if (!detail) return null;
+        const givenAnswer =
+          question.kind === 'choice'
+            ? (() => {
+                const asNumber = typeof given === 'number' ? given : Number(given);
+                return Number.isInteger(asNumber) && question.options[asNumber] ? question.options[asNumber] : '';
+              })()
+            : typeof given === 'string'
+              ? given
+              : '';
         return {
           questionId: question.id,
           question: question.question,
+          kind: question.kind,
           options: question.options,
           correctIndex: question.correctIndex,
-          correctAnswer: question.options[question.correctIndex] ?? '',
-          givenIndex: given,
-          givenAnswer: given === null ? '' : question.options[given] ?? '',
-          correct: given !== null && given === question.correctIndex,
+          correctAnswer:
+            question.kind === 'choice'
+              ? (question.options[question.correctIndex] ?? '')
+              : (question.expected ?? question.speakText ?? ''),
+          givenAnswer,
+          correct: detail.correct,
           skill: question.skill,
           level: question.level,
         };
@@ -302,7 +426,9 @@ placementRouter.post(
       weaknesses,
       correctCount,
       total: details.length,
-      source: set.source,
+      source: 'bank',
+      perKind: Object.fromEntries(perKind),
+      speakingGradedBy: usedAi ? 'ai' : 'keywords',
       review,
     });
   }),
