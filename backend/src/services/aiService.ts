@@ -1,3 +1,17 @@
+/**
+ * The model sometimes answers with the bare array instead of the { key: [...] }
+ * wrapper the prompt asked for. Both are accepted so a shape difference never
+ * throws a whole generated batch away into a silent fallback.
+ */
+export function arrayFromPayload(payload: unknown, key: string): unknown[] {
+  if (Array.isArray(payload)) return payload;
+  if (payload && typeof payload === 'object') {
+    const value = (payload as Record<string, unknown>)[key];
+    if (Array.isArray(value)) return value;
+  }
+  return [];
+}
+
 import Groq from 'groq-sdk';
 import { AI_NOT_CONFIGURED_MESSAGE, aiConfigured, env } from '../config/env';
 import { query } from '../config/db';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { chatJSON } from '../services/aiService';
+import { arrayFromPayload, chatJSON } from '../services/aiService';
 import { JSON_ONLY_REMINDER, systemMessage, userMessage } from '../services/prompts';
 import { fallbackFor } from './bank';
 import type { ExamBlueprint, ExamItemKind } from './config';
@@ -46,7 +46,6 @@ const listenSchema = z.object({
 });
 
 const itemSchema = z.discriminatedUnion('kind', [mcqSchema, spokenSchema, listenSchema]);
-const payloadSchema = z.object({ items: z.array(itemSchema).min(1) });
 
 /**
  * One small request per kind. A single request for the whole exam used to run
@@ -126,8 +125,12 @@ async function generateKind(blueprint: ExamBlueprint, kind: ExamItemKind): Promi
     [systemMessage(examKindAgent(blueprint, kind)), userMessage('ولّد العناصر الآن.')],
     { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, maxTokens: MAX_TOKENS_BY_KIND[kind] },
   );
-  const parsed = payloadSchema.parse(payload);
-  return parsed.items.filter((item) => item.kind === kind) as ExamItem[];
+  const items: ExamItem[] = [];
+  for (const raw of arrayFromPayload(payload, 'items')) {
+    const one = itemSchema.safeParse(raw);
+    if (one.success && one.data.kind === kind) items.push(one.data as ExamItem);
+  }
+  return items;
 }
 
 /**
