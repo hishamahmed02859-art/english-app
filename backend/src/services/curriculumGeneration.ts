@@ -98,7 +98,7 @@ export async function generateLevelLessons(
           ),
           userMessage('اكتب الدرس الآن بالشكل المطلوب.'),
         ],
-        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 900 },
+        { temperature: 0.6, jsonReminder: JSON_ONLY_REMINDER, interactive: false, maxTokens: 2200 },
       );
       const parsed = answerSchema.parse(payload);
 
