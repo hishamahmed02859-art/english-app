@@ -97,7 +97,15 @@ function limits(interactive: boolean) {
   return {
     requestsPerDay: Math.floor(BUDGET.requestsPerDay * BATCH_SHARE.requestsPerDay),
     tokensPerDay: Math.floor(BUDGET.tokensPerDay * BATCH_SHARE.tokensPerDay),
-    tokensPerMinute: Math.floor(BUDGET.tokensPerMinute * BATCH_SHARE.tokensPerMinute),
+    // Keep a fixed slice of the minute free for a learner turn, and never cap the
+    // batch so low that a single lesson request cannot fit inside it.
+    tokensPerMinute: Math.max(
+      1500,
+      Math.min(
+        Math.floor(BUDGET.tokensPerMinute * BATCH_SHARE.tokensPerMinute),
+        BUDGET.tokensPerMinute - 2500,
+      ),
+    ),
   };
 }
 
