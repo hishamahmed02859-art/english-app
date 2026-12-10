@@ -161,7 +161,6 @@ export function ExamPage({ kind }: { kind: Kind }) {
             {result.correctCount} / {result.total}
             <span className="ms-2 text-base font-semibold text-slate-500">({result.scorePercent}%)</span>
           </p>
-          {result.source === 'fallback' ? <p className="text-xs text-amber-700">{t('exam.fallbackNote')}</p> : null}
           <div className="flex flex-wrap gap-2 pt-1">
             <Button
               onClick={() => {

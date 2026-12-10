@@ -266,17 +266,23 @@ function lessonListen(level: CefrLevel): ListenWriteItem[] {
 
 /**
  * Offline multiple choice built from the level's own lesson sentences: one word is
- * blanked out and three other words from the same level are offered with it. This
- * keeps a level exam at its full item count even when the AI tier is spent, and
- * every question stays inside the level's own material.
+ * blanked out and three other words from the same level are offered with it. Every
+ * sentence in every lesson of the level is a candidate, so the level always has
+ * enough questions for a full 20-item exam even when the AI tier is spent.
  */
 function lessonMcq(level: CefrLevel): McqItem[] {
   const entry = CURRICULUM.find((item) => item.code === level);
   if (!entry) return [];
 
-  const sentences = entry.lessons
-    .map((lesson) => (lesson.contentEn.split(/(?<=\.)\s+/)[0] ?? '').trim())
-    .filter((sentence) => sentence.length > 20);
+  const sentences: string[] = [];
+  for (const lesson of entry.lessons) {
+    for (const raw of lesson.contentEn.split(/(?<=[.!?])\s+/)) {
+      const sentence = raw.trim();
+      if (sentence.length > 20 && sentence.length < 200 && !sentences.includes(sentence)) {
+        sentences.push(sentence);
+      }
+    }
+  }
 
   const vocabulary = new Set<string>();
   for (const sentence of sentences) {
@@ -286,22 +292,24 @@ function lessonMcq(level: CefrLevel): McqItem[] {
     }
   }
   const distractors = [...vocabulary];
+  if (distractors.length < 3) return [];
 
   const items: McqItem[] = [];
   sentences.forEach((sentence, index) => {
-    if (items.length >= 12) return;
+    if (items.length >= 14) return;
     const tokens = sentence.split(/\s+/);
-    const target = tokens.findIndex((token) => /^[A-Za-z]{3,}$/.test(token));
+    const target = tokens.findIndex((token) => /^[A-Za-z]{4,}$/.test(token));
     if (target < 0) return;
     const answer = tokens[target];
     const answerKey = answer.toLowerCase();
-    const others = distractors
-      .filter((word) => word !== answerKey)
-      .slice(0, 3);
+    const others: string[] = [];
+    for (let step = 1; step < distractors.length && others.length < 3; step += 1) {
+      const candidate = distractors[(index * 3 + step) % distractors.length];
+      if (candidate !== answerKey && !others.includes(candidate)) others.push(candidate);
+    }
     if (others.length < 3) return;
 
     const options = [answer, ...others];
-    // Deterministic shuffle so the same lesson always yields the same item order.
     options.sort((left, right) => ((left.length * 7 + index) % 5) - ((right.length * 7 + index) % 5));
     const blanked = [...tokens];
     blanked[target] = '___';
