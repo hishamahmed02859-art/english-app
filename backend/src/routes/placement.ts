@@ -48,7 +48,7 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
-function shuffleOptions(question: PlacementQuestion): PlacementQuestion {
+function shuffleOptions<T extends { options: string[]; correctIndex: number }>(question: T): T {
   const order = shuffle(question.options.map((_option, index) => index));
   return {
     ...question,
