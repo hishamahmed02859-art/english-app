@@ -115,7 +115,7 @@
     "levelLocked": "Finish the previous level first"
   },
   "lesson": {
-    "videoNote": "This video supports the lesson. Watch whatever part helps, the lesson itself is the core.",
+    "videoNote": "The video starts at the beginning of this lesson's window in the level and stops at its end. The window is the level's span split across its lessons, not the video owner's own split.",
     "openYoutube": "Open on YouTube",
     "content": "Lesson",
     "task": "Task",
@@ -135,7 +135,8 @@
     "practiceHint": "The same lesson in four different ways",
     "xpEarned": "+{{xp}} XP",
     "alreadyCompleted": "This lesson is already completed",
-    "more": "More"
+    "more": "More",
+    "videoRange": "{{start}} to {{end}}."
   },
   "tutor": {
     "title": "AI Lab",

@@ -65,6 +65,8 @@ export interface LessonDetail {
     videoId: string;
     startSec: number;
     endSec: number;
+    startLabel: string;
+    endLabel: string;
     isFullVideo: boolean;
     suggestedStartMinute: number;
     youtubeUrl: string;

@@ -198,6 +198,9 @@ export function LessonPage() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 p-4">
           <p className="text-xs text-slate-500">
+            {video.endSec > video.startSec
+              ? t('lesson.videoRange', { start: video.startLabel, end: video.endLabel })
+              : null}{' '}
             {t('lesson.videoNote')}
           </p>
           <a

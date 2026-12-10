@@ -1,6 +1,7 @@
 import { Request, Router } from 'express';
 import { query } from '../config/db';
 import { authenticate } from '../middleware/authenticate';
+import { formatTimestamp, lessonSegment } from '../data/videoChapters';
 import { buildCurriculumView, findLessonView, LessonView, LevelView } from '../services/curriculum';
 import { toPublicUser } from '../services/users';
 import { XP_PER_LESSON, touchActivity } from '../services/progress';
@@ -34,7 +35,7 @@ lessonsRouter.get(
   '/:id',
   authenticate,
   asyncHandler(async (req, res) => {
-    const { view } = await loadLesson(req);
+    const { view, levels } = await loadLesson(req);
     const lesson = view.lesson;
 
     const tasks = await query<TaskRow>('SELECT * FROM tasks WHERE lesson_id = $1 ORDER BY id ASC LIMIT 1', [
@@ -64,8 +65,13 @@ lessonsRouter.get(
       [lesson.id],
     );
     const suggestedStartMinute = Number(position.rows[0]?.position ?? 0) * 10;
-    // The video supports the lesson; it is not cut into timestamps.
-    const startSec = 0;
+    // The video's own marks stop at level boundaries, so a lesson's window is the
+    // level's span split evenly across its lessons. The player starts at the window's
+    // start and stops at its end, and the page says the window is computed.
+    const siblings = levels.find((entry) => entry.level.code === view.level.code)?.lessons ?? [];
+    const segment = lessonSegment(view.level.code, lesson.order, siblings.length);
+    const startSec = segment?.startSeconds ?? 0;
+    const endSec = segment?.endSeconds ?? 0;
     return ok(res, {
       lesson: {
         id: lesson.id,
@@ -83,7 +89,9 @@ lessonsRouter.get(
       video: {
         videoId: lesson.video_id,
         startSec,
-        endSec: lesson.video_end_sec,
+        endSec,
+        startLabel: formatTimestamp(startSec),
+        endLabel: formatTimestamp(endSec),
         isFullVideo: startSec === 0,
         suggestedStartMinute,
         youtubeUrl: `https://www.youtube.com/watch?v=${lesson.video_id}`,
