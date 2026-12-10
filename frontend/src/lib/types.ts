@@ -73,6 +73,7 @@ export interface LessonDetail {
     youtubeUrl: string;
   };
   task: TaskDetail | null;
+  tasks?: TaskDetail[];
 }
 
 export interface DailyTask {

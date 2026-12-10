@@ -46,6 +46,7 @@ export function LessonPage() {
 
   const [completing, setCompleting] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [activeTaskId, setActiveTaskId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,6 +55,7 @@ export function LessonPage() {
       const data = await lessonsApi.detail(lessonId);
       setDetail(data);
       setCompleted(data.lesson.status === 'completed');
+      setActiveTaskId(data.tasks?.[0]?.id ?? data.task?.id ?? null);
       setAnswer(data.task?.progress?.userAnswer ?? '');
       if (data.task?.progress?.aiFeedback) setFeedback(data.task.progress.aiFeedback);
     } catch (caught) {
@@ -84,11 +86,13 @@ export function LessonPage() {
   };
 
   const submitTask = async () => {
-    if (!detail?.task || answer.trim().length === 0) return;
+    const available = detail?.tasks?.length ? detail.tasks : detail?.task ? [detail.task] : [];
+    const chosen = available.find((entry) => entry.id === activeTaskId) ?? available[0] ?? null;
+    if (!chosen || answer.trim().length === 0) return;
     setGrading(true);
     setError('');
     try {
-      const result = await tasksApi.submit(detail.task.id, answer.trim());
+      const result = await tasksApi.submit(chosen.id, answer.trim());
       setFeedback(result.feedback);
       setFeedbackOpen(true);
       setUser(result.user);
@@ -147,7 +151,16 @@ export function LessonPage() {
     return <ErrorBanner message={error || t('common.error')} onRetry={load} />;
   }
 
-  const { lesson, video, task } = detail;
+  const { lesson, video } = detail;
+  const lessonTasks = detail.tasks?.length ? detail.tasks : detail.task ? [detail.task] : [];
+  const task = lessonTasks.find((entry) => entry.id === activeTaskId) ?? lessonTasks[0] ?? null;
+  const selectTask = (taskId: number) => {
+    const chosen = lessonTasks.find((entry) => entry.id === taskId);
+    setActiveTaskId(taskId);
+    setAnswer(chosen?.progress?.userAnswer ?? '');
+    setFeedback(chosen?.progress?.aiFeedback ?? null);
+    setFeedbackOpen(false);
+  };
   // Shadowing at the end of every lesson repeats the lesson's own first English
   // sentence, so the learner never practises text that is not in the lesson.
   const shadowSentence = (lesson.contentEn.split(/(?<=[.!?])\s+/)[0] ?? '').trim();
@@ -277,6 +290,27 @@ export function LessonPage() {
           </details>
         ) : null}
       </Card>
+
+      {lessonTasks.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{t('lesson.otherTasks')}</span>
+          {lessonTasks.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              onClick={() => selectTask(entry.id)}
+              className={
+                entry.id === task?.id
+                  ? 'rounded-lg bg-brand-600 px-3 py-1 text-xs font-bold text-white'
+                  : 'rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700'
+              }
+            >
+              {t(`lesson.taskTypes.${entry.type}`)}
+              {entry.progress?.status === 'completed' ? ' ✓' : ''}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {task ? (
         <Card>

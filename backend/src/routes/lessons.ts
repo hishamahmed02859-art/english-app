@@ -48,22 +48,29 @@ lessonsRouter.get(
       [req.user!.id, lesson.id],
     );
 
-    const tasks = await query<TaskRow>('SELECT * FROM tasks WHERE lesson_id = $1 ORDER BY id ASC LIMIT 1', [
-      lesson.id,
-    ]);
-    const task = tasks.rows[0] ?? null;
-
-    let taskProgress: { status: string; userAnswer: string | null; aiFeedback: string | null } | null = null;
-    if (task) {
-      const progress = await query<{ status: string; user_answer: string | null; ai_feedback: string | null }>(
-        'SELECT status, user_answer, ai_feedback FROM user_task_progress WHERE user_id = $1 AND task_id = $2',
-        [req.user!.id, task.id],
-      );
-      const row = progress.rows[0];
-      taskProgress = row
-        ? { status: row.status, userAnswer: row.user_answer, aiFeedback: row.ai_feedback }
-        : null;
-    }
+    // A lesson can set more than one task, one per skill it teaches, so all of them
+    // are returned and the learner works through them one by one.
+    const taskRows = await query<TaskRow>('SELECT * FROM tasks WHERE lesson_id = $1 ORDER BY id ASC', [lesson.id]);
+    const progressRows =
+      taskRows.rows.length > 0
+        ? await query<{ task_id: number; status: string; user_answer: string | null; ai_feedback: string | null }>(
+            'SELECT task_id, status, user_answer, ai_feedback FROM user_task_progress WHERE user_id = $1 AND task_id = ANY($2::int[])',
+            [req.user!.id, taskRows.rows.map((row) => row.id)],
+          )
+        : { rows: [] as Array<{ task_id: number; status: string; user_answer: string | null; ai_feedback: string | null }> };
+    const taskDetails = taskRows.rows.map((row) => {
+      const progress = progressRows.rows.find((entry) => entry.task_id === row.id);
+      return {
+        id: row.id,
+        type: row.type,
+        promptAr: row.prompt_ar,
+        promptEn: row.prompt_en,
+        progress: progress
+          ? { status: progress.status, userAnswer: progress.user_answer, aiFeedback: progress.ai_feedback }
+          : null,
+      };
+    });
+    const task = taskDetails[0] ?? null;
 
     const position = await query<{ position: string }>(
       `SELECT position FROM (
@@ -106,15 +113,8 @@ lessonsRouter.get(
         suggestedStartMinute,
         youtubeUrl: `https://www.youtube.com/watch?v=${lesson.video_id}`,
       },
-      task: task
-        ? {
-            id: task.id,
-            type: task.type,
-            promptAr: task.prompt_ar,
-            promptEn: task.prompt_en,
-            progress: taskProgress,
-          }
-        : null,
+      task,
+      tasks: taskDetails,
     });
   }),
 );

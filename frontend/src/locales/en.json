@@ -148,7 +148,15 @@
     "xpEarned": "+{{xp}} XP",
     "alreadyCompleted": "This lesson is already completed",
     "more": "More",
-    "videoRange": "{{start}} to {{end}}."
+    "videoRange": "{{start}} to {{end}}.",
+    "taskTypes": {
+      "reading": "Reading",
+      "writing": "Writing",
+      "speaking": "Speaking",
+      "listening": "Listening",
+      "quiz": "Quiz"
+    },
+    "otherTasks": "More tasks in this lesson"
   },
   "tutor": {
     "title": "AI Lab",

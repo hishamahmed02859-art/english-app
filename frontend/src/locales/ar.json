@@ -148,7 +148,15 @@
     "xpEarned": "+{{xp}} XP",
     "alreadyCompleted": "الدرس ده مكتمل بالفعل",
     "more": "المزيد",
-    "videoRange": "من {{start}} إلى {{end}}."
+    "videoRange": "من {{start}} إلى {{end}}.",
+    "taskTypes": {
+      "reading": "قراءة",
+      "writing": "كتابة",
+      "speaking": "كلام",
+      "listening": "استماع",
+      "quiz": "اختيار"
+    },
+    "otherTasks": "مهام الدرس التانية"
   },
   "tutor": {
     "title": "مختبر الذكاء الاصطناعي",
