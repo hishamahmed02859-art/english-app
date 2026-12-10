@@ -150,4 +150,27 @@ export const extraSchemaStatements: string[] = [
   `UPDATE levels SET "order" = 6 WHERE code = 'C1'`,
   `UPDATE levels SET "order" = 7 WHERE code = 'C2'`,
   `ALTER TABLE users ALTER COLUMN current_level SET DEFAULT 'A0'`,
+  // Guest limits have to survive the free server going to sleep, so they live in the
+  // database rather than in the process: one row per guest, incremented atomically.
+  `CREATE TABLE IF NOT EXISTS guest_usage (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    ai_turns INTEGER NOT NULL DEFAULT 0,
+    placement_attempts INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+)`,
+  // Every guest account the app creates, so a script cannot mint them in a loop.
+  `CREATE TABLE IF NOT EXISTS guest_signups (
+    id BIGSERIAL PRIMARY KEY,
+    ip TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_guest_signups_ip ON guest_signups(ip, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_guest_signups_created ON guest_signups(created_at DESC)`,
+  // Someone who cannot register still needs a way to write to us, so feedback can
+  // arrive without an account: the account link becomes optional and a contact
+  // address is kept when the sender leaves one.
+  `ALTER TABLE feedback ALTER COLUMN user_id DROP NOT NULL`,
+  `ALTER TABLE feedback ADD COLUMN IF NOT EXISTS contact_email VARCHAR(255)`,
+  `ALTER TABLE feedback ADD COLUMN IF NOT EXISTS contact_name VARCHAR(100)`,
+  `ALTER TABLE feedback ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'app'`,
 ];

@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { query } from '../config/db';
 import { AppError } from '../utils/http';
 
 /**
@@ -6,23 +7,26 @@ import { AppError } from '../utils/http';
  * whole day's free AI allowance. Guests get a short taste of every AI surface and
  * then a clear message telling them to make an account; learners with accounts are
  * never touched by any of this.
+ *
+ * The counters live in the database on purpose. The API runs on a free instance that
+ * sleeps when nobody uses it, so anything kept in memory would hand a guest a fresh
+ * allowance every time he came back after a quiet spell.
  */
 export const GUEST_AI_TURNS = 20;
 export const GUEST_PLACEMENT_ATTEMPTS = 2;
-
-const aiTurnsByUser = new Map<string, number>();
-const guestsByIp = new Map<string, { count: number; windowStart: number }>();
-let guestWindowStart = Date.now();
-let guestsThisWindow = 0;
-
-const HOUR = 60 * 60 * 1000;
-const GUESTS_PER_IP_PER_HOUR = 1;
-const GUESTS_PER_HOUR_TOTAL = 20;
+export const GUESTS_PER_IP_PER_HOUR = 1;
+export const GUESTS_PER_HOUR_TOTAL = 20;
 
 export const GUEST_AI_LIMIT_MESSAGE =
   'جربت التطبيق كضيف كفاية. اعمل حساب مجاني عشان تكمّل من غير حدود، وتقدمك يتحفظ.';
 export const GUEST_RATE_LIMIT_MESSAGE =
   'فيه محاولات تجربة كتير من الشبكة دي دلوقتي. اعمل حساب مجاني، أو جرب تاني بعد شوية.';
+export const GUEST_PLACEMENT_LIMIT_MESSAGE =
+  'جربت اختبار المستوى كضيف. اعمل حساب مجاني عشان تعيده وتحفظ نتيجتك.';
+
+function isGuest(email: string): boolean {
+  return email.toLowerCase().endsWith('@guest.local');
+}
 
 function clientIp(req: Request): string {
   const forwarded = req.headers['x-forwarded-for'];
@@ -31,49 +35,84 @@ function clientIp(req: Request): string {
   return first || req.ip || req.socket.remoteAddress || 'unknown';
 }
 
-/** Counts one AI turn for a guest and refuses once the allowance is spent. */
-export function countGuestAiTurn(req: Request): void {
+/**
+ * A broken counter must never become a wall for somebody trying the app, so every
+ * failure here is logged and the request is allowed through. Being briefly generous
+ * is the right way to fail.
+ */
+function failOpen(where: string, error: unknown): void {
+  const reason = error instanceof Error ? error.message : String(error);
+  console.warn(`[guestLimits] ${where} failed, letting the request through (${reason})`);
+}
+
+/** Counts one AI turn for a guest, in the database, and refuses past the allowance. */
+export async function countGuestAiTurn(req: Request): Promise<void> {
   const user = req.user;
-  if (!user || !user.email.toLowerCase().endsWith('@guest.local')) return;
-  const used = (aiTurnsByUser.get(user.id) ?? 0) + 1;
-  aiTurnsByUser.set(user.id, used);
-  if (used > GUEST_AI_TURNS) throw new AppError(GUEST_AI_LIMIT_MESSAGE, 429);
+  if (!user || !isGuest(user.email)) return;
+  try {
+    const { rows } = await query<{ ai_turns: number }>(
+      `INSERT INTO guest_usage (user_id, ai_turns) VALUES ($1, 1)
+       ON CONFLICT (user_id) DO UPDATE SET ai_turns = guest_usage.ai_turns + 1, updated_at = NOW()
+       RETURNING ai_turns`,
+      [user.id],
+    );
+    if ((rows[0]?.ai_turns ?? 0) > GUEST_AI_TURNS) throw new AppError(GUEST_AI_LIMIT_MESSAGE, 429);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    failOpen('counting an AI turn', error);
+  }
+}
+
+/** Counts one placement attempt for a guest and refuses past the ceiling. */
+export async function countGuestPlacementAttempt(userId: string, email: string): Promise<void> {
+  if (!isGuest(email)) return;
+  try {
+    const { rows } = await query<{ placement_attempts: number }>(
+      `INSERT INTO guest_usage (user_id, placement_attempts) VALUES ($1, 1)
+       ON CONFLICT (user_id) DO UPDATE SET placement_attempts = guest_usage.placement_attempts + 1, updated_at = NOW()
+       RETURNING placement_attempts`,
+      [userId],
+    );
+    if ((rows[0]?.placement_attempts ?? 0) > GUEST_PLACEMENT_ATTEMPTS) {
+      throw new AppError(GUEST_PLACEMENT_LIMIT_MESSAGE, 429);
+    }
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    failOpen('counting a placement attempt', error);
+  }
 }
 
 /** Express middleware form, for the routers that call the AI on every request. */
 export function guestAiLimit(req: Request, _res: unknown, next: (error?: unknown) => void): void {
-  try {
-    countGuestAiTurn(req);
-    next();
-  } catch (error) {
-    next(error);
-  }
+  countGuestAiTurn(req)
+    .then(() => next())
+    .catch((error) => next(error));
 }
 
 /** One guest account per address per hour, and a hard ceiling on all of them together. */
-export function guardGuestCreation(req: Request): void {
-  const now = Date.now();
-  if (now - guestWindowStart > HOUR) {
-    guestWindowStart = now;
-    guestsThisWindow = 0;
-  }
-  if (guestsThisWindow >= GUESTS_PER_HOUR_TOTAL) throw new AppError(GUEST_RATE_LIMIT_MESSAGE, 429);
-
+export async function guardGuestCreation(req: Request): Promise<void> {
   const ip = clientIp(req);
-  const entry = guestsByIp.get(ip);
-  if (entry && now - entry.windowStart < HOUR && entry.count >= GUESTS_PER_IP_PER_HOUR) {
-    throw new AppError(GUEST_RATE_LIMIT_MESSAGE, 429);
-  }
-  if (!entry || now - entry.windowStart >= HOUR) guestsByIp.set(ip, { count: 1, windowStart: now });
-  else entry.count += 1;
-  guestsThisWindow += 1;
-
-  // Keep the map from growing without limit.
-  if (guestsByIp.size > 5000) {
-    for (const [key, value] of guestsByIp) if (now - value.windowStart > HOUR) guestsByIp.delete(key);
+  try {
+    await enforceGuestCreation(ip);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    failOpen('checking guest creation', error);
   }
 }
 
-export function guestAiTurnsUsed(userId: string): number {
-  return aiTurnsByUser.get(userId) ?? 0;
+async function enforceGuestCreation(ip: string): Promise<void> {
+  const { rows } = await query<{ from_ip: number; total: number }>(
+    `SELECT
+       (SELECT count(*)::int FROM guest_signups WHERE ip = $1 AND created_at > NOW() - INTERVAL '1 hour') AS from_ip,
+       (SELECT count(*)::int FROM guest_signups WHERE created_at > NOW() - INTERVAL '1 hour') AS total`,
+    [ip],
+  );
+  const fromIp = rows[0]?.from_ip ?? 0;
+  const total = rows[0]?.total ?? 0;
+  if (fromIp >= GUESTS_PER_IP_PER_HOUR || total >= GUESTS_PER_HOUR_TOTAL) {
+    throw new AppError(GUEST_RATE_LIMIT_MESSAGE, 429);
+  }
+  await query('INSERT INTO guest_signups (ip) VALUES ($1)', [ip]);
+  // The table only ever needs the last hour; older rows are pruned on the way past.
+  await query("DELETE FROM guest_signups WHERE created_at < NOW() - INTERVAL '2 days'");
 }

@@ -67,7 +67,7 @@ authRouter.post(
 authRouter.post(
   '/guest',
   asyncHandler(async (req, res) => {
-    guardGuestCreation(req);
+    await guardGuestCreation(req);
     const id = randomUUID();
     const email = `guest-${id.slice(0, 8)}-${Date.now().toString(36)}@guest.local`;
     const passwordHash = await bcrypt.hash(id, 10);
