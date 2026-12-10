@@ -385,8 +385,12 @@ async function callWithRotation(
  */
 const ZAI_TIMEOUT_MS = 45_000;
 const ZAI_BUSY_COOLDOWN_MS = 60_000;
-/** GLM-4.7-Flash is a reasoning model, so a small cap is spent thinking and returns nothing. */
-const ZAI_MIN_TOKENS = 1_200;
+/**
+ * GLM-4.7-Flash is a reasoning model. Measured in production: a grading prompt with a
+ * 1200-token cap spent all 1200 thinking and returned empty content after 19 seconds,
+ * so the floor has to leave room for the answer after the thinking.
+ */
+const ZAI_MIN_TOKENS = 3_000;
 
 let zaiInFlight = false;
 let zaiBusyUntil = 0;
