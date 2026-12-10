@@ -375,6 +375,123 @@ async function callWithRotation(
   throw lastError ?? new AppError(AI_BUSY_MESSAGE, 503);
 }
 
+/**
+ * Z.ai's free tier measured out small on a real key: one request in flight, a short
+ * burst allowance followed by a multi-minute cooldown, a 429 whose body carries
+ * error code 1305, no Retry-After and no rate-limit headers, and a reasoning model
+ * that spends most of its tokens before it writes the answer. So it runs as a single
+ * slot behind the Groq pool: never in parallel, a hard timeout so nothing hangs,
+ * its own cooldown, and a log line per call with the tokens and the wait it cost.
+ */
+const ZAI_TIMEOUT_MS = 45_000;
+const ZAI_BUSY_COOLDOWN_MS = 60_000;
+/** GLM-4.7-Flash is a reasoning model, so a small cap is spent thinking and returns nothing. */
+const ZAI_MIN_TOKENS = 1_200;
+
+let zaiInFlight = false;
+let zaiBusyUntil = 0;
+let zaiSpentDay: string | null = null;
+
+function providerOrder(): Array<'groq' | 'zai'> {
+  const raw = (process.env.AI_PROVIDER_ORDER ?? env.AI_PROVIDER_ORDER ?? 'groq,zai')
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  const order = raw.filter((entry): entry is 'groq' | 'zai' => entry === 'groq' || entry === 'zai');
+  return order.length > 0 ? order : ['groq', 'zai'];
+}
+
+function zaiUsable(): boolean {
+  return Boolean(env.ZAI_API_KEY) && !zaiInFlight && Date.now() >= zaiBusyUntil && zaiSpentDay !== today();
+}
+
+async function callZai(messages: AiMessage[], temperature: number, maxTokens: number): Promise<string> {
+  if (!env.ZAI_API_KEY) throw new AppError(AI_NOT_CONFIGURED_MESSAGE, 503);
+  if (!zaiUsable()) throw new AppError(AI_BUSY_MESSAGE, 503);
+
+  zaiInFlight = true;
+  const started = Date.now();
+  try {
+    const response = await fetch(`${env.ZAI_BASE_URL.replace(/\/+$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.ZAI_API_KEY}` },
+      body: JSON.stringify({
+        model: env.ZAI_MODEL,
+        messages,
+        temperature,
+        max_tokens: Math.max(maxTokens, ZAI_MIN_TOKENS),
+      }),
+      signal: AbortSignal.timeout(ZAI_TIMEOUT_MS),
+    });
+    const raw = await response.text();
+    const waitMs = Date.now() - started;
+
+    if (!response.ok) {
+      let code = '';
+      try {
+        code = String((JSON.parse(raw) as { error?: { code?: unknown } }).error?.code ?? '');
+      } catch {
+        code = '';
+      }
+      if (response.status === 429 || code === '1305') {
+        zaiBusyUntil = Date.now() + ZAI_BUSY_COOLDOWN_MS;
+        console.warn(`[zai] busy (${response.status} code ${code || 'none'}) after ${waitMs}ms; backing off ${ZAI_BUSY_COOLDOWN_MS}ms`);
+        throw new AppError(AI_BUSY_MESSAGE, 503);
+      }
+      throw new Error(`Z.ai returned ${response.status}: ${raw.slice(0, 200)}`);
+    }
+
+    const payload = JSON.parse(raw) as {
+      choices?: Array<{ message?: { content?: string } }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+    };
+    const text = payload.choices?.[0]?.message?.content ?? '';
+    console.log(
+      `[zai] model=${env.ZAI_MODEL} tokens_in=${payload.usage?.prompt_tokens ?? '?'} tokens_out=${payload.usage?.completion_tokens ?? '?'} wait_ms=${waitMs} chars=${text.length}`,
+    );
+    if (!text.trim()) throw new Error('Z.ai returned an empty response');
+    return text;
+  } catch (error) {
+    if (error instanceof Error && /aborted|timeout/i.test(error.message)) {
+      zaiBusyUntil = Date.now() + ZAI_BUSY_COOLDOWN_MS;
+      console.warn(`[zai] timed out after ${Date.now() - started}ms; backing off ${ZAI_BUSY_COOLDOWN_MS}ms`);
+    }
+    throw error;
+  } finally {
+    zaiInFlight = false;
+  }
+}
+
+/** Walks the configured provider order, so flipping Z.ai to first is a config change. */
+async function completeInOrder(
+  messages: AiMessage[],
+  temperature: number,
+  maxTokens: number,
+  startModel: string,
+): Promise<string> {
+  let lastError: unknown = null;
+  for (const provider of providerOrder()) {
+    if (provider === 'groq') {
+      try {
+        return await completeInOrder(messages, temperature, maxTokens, startModel);
+      } catch (error) {
+        lastError = error;
+        continue;
+      }
+    }
+    if (provider === 'zai') {
+      if (!zaiUsable()) continue;
+      try {
+        return await callZai(messages, temperature, maxTokens);
+      } catch (error) {
+        lastError = error;
+        continue;
+      }
+    }
+  }
+  throw lastError ?? new AppError(AI_BUSY_MESSAGE, 503);
+}
+
 async function completeWithRetry(
   messages: AiMessage[],
   temperature: number,
@@ -389,7 +506,7 @@ async function completeWithRetry(
     console.warn(`[ai] attempt 1 failed (${reason}); retrying once`);
     try {
       const estimate = estimateTokens(messages, maxTokens);
-      return await callWithRotation(messages, temperature, maxTokens, pickModel(estimate, true));
+      return await completeInOrder(messages, temperature, maxTokens, pickModel(estimate, true));
     } catch (secondError) {
       const secondReason = secondError instanceof Error ? secondError.message : String(secondError);
       throw new AppError(`AI request failed: ${secondReason}`, 502);
