@@ -30,6 +30,17 @@ const BUDGET = {
   tokensPerMinute: Number(process.env.AI_TPM_LIMIT ?? 7_000),
 };
 
+/**
+ * Background work may only use part of the shared free-tier budget, so a learner
+ * asking the tutor a question never waits behind a content batch and never sees
+ * a refusal caused by one.
+ */
+const BATCH_SHARE = {
+  tokensPerMinute: Number(process.env.AI_BATCH_TPM_SHARE ?? 0.4),
+  tokensPerDay: Number(process.env.AI_BATCH_TPD_SHARE ?? 0.65),
+  requestsPerDay: Number(process.env.AI_BATCH_RPD_SHARE ?? 0.6),
+};
+
 export const AI_BUSY_MESSAGE =
   'الذكاء الاصطناعي مشغول شوية دلوقتي. جرّب تاني بعد دقيقة، وكل حاجة عملتها محفوظة.\n' +
   'The tutor is busy right now. Try again in a minute - everything you did is saved.';
@@ -75,14 +86,34 @@ function minuteTokens(): number {
   return usage.minuteTokens.reduce((sum, entry) => sum + entry.tokens, 0);
 }
 
-function reserveBudget(messages: AiMessage[], maxTokens: number): void {
-  rollDay();
+function limits(interactive: boolean) {
+  if (interactive) {
+    return {
+      requestsPerDay: BUDGET.requestsPerDay,
+      tokensPerDay: BUDGET.tokensPerDay,
+      tokensPerMinute: BUDGET.tokensPerMinute,
+    };
+  }
+  return {
+    requestsPerDay: Math.floor(BUDGET.requestsPerDay * BATCH_SHARE.requestsPerDay),
+    tokensPerDay: Math.floor(BUDGET.tokensPerDay * BATCH_SHARE.tokensPerDay),
+    tokensPerMinute: Math.floor(BUDGET.tokensPerMinute * BATCH_SHARE.tokensPerMinute),
+  };
+}
+
+function hasRoom(messages: AiMessage[], maxTokens: number, interactive: boolean): boolean {
   const estimate = estimateTokens(messages, maxTokens);
-  if (
-    usage.requests + 1 > BUDGET.requestsPerDay ||
-    usage.tokens + estimate > BUDGET.tokensPerDay ||
-    minuteTokens() + estimate > BUDGET.tokensPerMinute
-  ) {
+  const cap = limits(interactive);
+  return (
+    usage.requests + 1 <= cap.requestsPerDay &&
+    usage.tokens + estimate <= cap.tokensPerDay &&
+    minuteTokens() + estimate <= cap.tokensPerMinute
+  );
+}
+
+function reserveBudget(messages: AiMessage[], maxTokens: number, interactive: boolean): void {
+  rollDay();
+  if (!hasRoom(messages, maxTokens, interactive)) {
     throw new AppError(AI_BUSY_MESSAGE, 503);
   }
 }
@@ -211,24 +242,18 @@ export async function chatComplete(
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_TOKENS;
   if (options.interactive === false) {
     // Background work yields to the learner: it waits for a quiet minute and for
-    // room inside the shared per-minute token budget instead of failing.
+    // room inside its own share of the shared budget instead of failing.
     const quietFor = Date.now() - usage.lastInteractiveAt;
     if (quietFor < 60_000) await sleep(60_000 - quietFor);
     for (let attempt = 0; attempt < 30; attempt += 1) {
       rollDay();
-      const estimate = estimateTokens(messages, maxTokens);
-      if (
-        usage.tokens + estimate <= BUDGET.tokensPerDay &&
-        minuteTokens() + estimate <= BUDGET.tokensPerMinute
-      ) {
-        break;
-      }
+      if (hasRoom(messages, maxTokens, false)) break;
       await sleep(10_000);
     }
   } else {
     usage.lastInteractiveAt = Date.now();
   }
-  reserveBudget(messages, maxTokens);
+  reserveBudget(messages, maxTokens, options.interactive !== false);
   recordUsage(messages, maxTokens);
   return completeWithRetry(messages, temperature, maxTokens);
 }
