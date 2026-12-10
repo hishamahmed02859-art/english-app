@@ -22,11 +22,26 @@ import { ok } from './utils/http';
 
 const app = express();
 
+// The deployed frontend origins are always allowed, so a mis-edited CORS_ORIGIN
+// environment variable can never lock learners out of the app.
+const DEPLOYED_ORIGINS = ['https://english-app-hisham-fff5.vercel.app'];
+const DEPLOYED_ORIGIN_PATTERNS = [/^https:\/\/english-app-[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
+
+function originAllowed(origin: string): boolean {
+  if (env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
+    return true;
+  }
+  if (DEPLOYED_ORIGINS.includes(origin)) {
+    return true;
+  }
+  return DEPLOYED_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin));
+}
+
 app.set('trust proxy', 1);
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
+      if (!origin || originAllowed(origin)) {
         callback(null, true);
         return;
       }
