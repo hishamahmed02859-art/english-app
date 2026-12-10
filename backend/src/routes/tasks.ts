@@ -33,9 +33,10 @@ tasksRouter.post(
     if (!view) throw new AppError('Task not found', 404);
     if (!view.unlocked) throw new AppError('This lesson is still locked', 403);
 
-    const feedback = await chatComplete([
-      systemMessage(TASK_GRADING_AGENT(task.ai_grading_criteria, body.answer)),
-    ]);
+    const feedback = await chatComplete(
+      [systemMessage(TASK_GRADING_AGENT(task.ai_grading_criteria, body.answer))],
+      { model: 'strong' },
+    );
 
     const previous = await query<{ status: string }>(
       'SELECT status FROM user_task_progress WHERE user_id = $1 AND task_id = $2',

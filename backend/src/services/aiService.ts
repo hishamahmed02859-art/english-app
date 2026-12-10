@@ -29,6 +29,11 @@ export interface AiOptions {
   /** Background work (seed, daily tasks) yields to interactive requests. */
   interactive?: boolean;
   /**
+   * 'strong' sends the call to the big Groq model: grading and long-form feedback.
+   * Everything else stays on the small model, which keeps the two daily caps apart.
+   */
+  model?: 'fast' | 'strong';
+  /**
    * Authoring work only: prompts written by the app (lesson and exam items) that
    * carry no learner words. Google's free tier may use prompts to improve its
    * products, so Gemini is reachable from here and nowhere else.
@@ -52,6 +57,16 @@ const DEFAULT_MAX_TOKENS = 800;
  * account-wide guard is scaled by the number of models actually in the pool.
  */
 const GROQ_MODEL_POOL = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+
+/**
+ * Groq's free cap is per model, so the pool is spent by task rather than by luck:
+ * short work (tutor turns, exam items, one-line explanations) takes the small
+ * model, and grading or long-form feedback takes the big one, where its quality
+ * shows and its 200k tokens a day go further. This is routing by task, not a way
+ * to buy extra quota.
+ */
+const FAST_MODEL = 'openai/gpt-oss-20b';
+const STRONG_MODEL = 'openai/gpt-oss-120b';
 
 function modelPool(): string[] {
   const configured = (process.env.AI_MODELS ?? '')
@@ -114,12 +129,15 @@ function modelHasRoom(model: string, estimate: number): boolean {
  * The learner's own turn goes to the strongest model in the pool. Background work
  * rotates, so one model running dry never decides whether a learner gets help.
  */
-function pickModel(estimate: number, interactive: boolean): string {
+function pickModel(estimate: number, interactive: boolean, model: 'fast' | 'strong' = 'fast'): string {
   const pool = modelPool();
-  const offset = rotationCursor % Math.max(1, pool.length);
-  const order = interactive ? pool : [...pool.slice(offset), ...pool.slice(0, offset)];
-  for (const model of order) {
-    if (modelHasRoom(model, estimate)) return model;
+  const preferred = model === 'strong' ? STRONG_MODEL : FAST_MODEL;
+  const rest = pool.filter((entry) => entry !== preferred);
+  const offset = rotationCursor % Math.max(1, rest.length);
+  const rotated = interactive ? rest : [...rest.slice(offset), ...rest.slice(0, offset)];
+  const order = [preferred, ...rotated];
+  for (const entry of order) {
+    if (modelHasRoom(entry, estimate)) return entry;
   }
   throw new AppError(AI_BUSY_MESSAGE, 503);
 }
@@ -627,6 +645,7 @@ async function completeWithRetry(
   maxTokens: number,
   startModel: string,
   authoring = false,
+  model: 'fast' | 'strong' = 'fast',
 ): Promise<string> {
   try {
     return await completeInOrder(messages, temperature, maxTokens, startModel, authoring);
@@ -636,7 +655,7 @@ async function completeWithRetry(
     console.warn(`[ai] attempt 1 failed (${reason}); retrying once`);
     try {
       const estimate = estimateTokens(messages, maxTokens);
-      return await completeInOrder(messages, temperature, maxTokens, pickModel(estimate, true), authoring);
+      return await completeInOrder(messages, temperature, maxTokens, pickModel(estimate, true, model), authoring);
     } catch (secondError) {
       const secondReason = secondError instanceof Error ? secondError.message : String(secondError);
       throw new AppError(`AI request failed: ${secondReason}`, 502);
@@ -665,12 +684,16 @@ export async function chatComplete(
   } else if (groqFirst) {
     usage.lastInteractiveAt = Date.now();
   }
-  const model = pickModel(estimateTokens(messages, maxTokens), options.interactive !== false);
+  const preferred: 'fast' | 'strong' = options.model === 'strong' ? 'strong' : 'fast';
+  const model = pickModel(estimateTokens(messages, maxTokens), options.interactive !== false, preferred);
   if (groqFirst) {
     reserveBudget(messages, maxTokens, options.interactive !== false);
     recordUsage(messages, maxTokens, model);
   }
-  return completeWithRetry(messages, temperature, maxTokens, model, options.authoring === true);
+  console.log(
+    `[ai] model=${model} task=${preferred} tokens=${estimateTokens(messages, maxTokens)} authoring=${options.authoring === true}`,
+  );
+  return completeWithRetry(messages, temperature, maxTokens, model, options.authoring === true, preferred);
 }
 
 export function parseJsonResponse<T>(raw: string): T {

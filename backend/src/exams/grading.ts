@@ -117,7 +117,7 @@ export async function gradeExam(
             try {
               result = await chatJSON<unknown>(
                 [systemMessage(examJudgeAgent(level)), userMessage(JSON.stringify(payload))],
-                { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1800 },
+                { temperature: 0.2, jsonReminder: JSON_ONLY_REMINDER, maxTokens: 1800, model: 'strong' },
               );
             } catch (error) {
               const reason = error instanceof Error ? error.message : String(error);
