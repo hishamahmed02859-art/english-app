@@ -7,10 +7,12 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Input } from '../components/Input';
 import { useAuth } from '../contexts/AuthContext';
 import { apiErrorMessage } from '../lib/api';
+import { usePageMeta } from '../lib/usePageMeta';
 
 export function RegisterPage() {
   const { t } = useTranslation();
   const { user, register, upgrade } = useAuth();
+  usePageMeta(t('seo.registerTitle'), t('seo.registerDescription'), '/register');
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
