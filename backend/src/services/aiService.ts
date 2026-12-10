@@ -396,6 +396,12 @@ const ZAI_BUSY_COOLDOWN_MS = 60_000;
  * 1200-token cap spent all 1200 thinking and returned empty content after 19 seconds,
  * so the floor has to leave room for the answer after the thinking.
  */
+/**
+ * Z.ai is deliberately unreachable: their API terms forbid use in education
+ * services and in services directed at under-18s, which is exactly what this app
+ * is. The client is kept here, commented out of the provider order below, so it
+ * can be switched back on the day those terms change - and not before.
+ */
 const ZAI_MIN_TOKENS = 3_000;
 
 let zaiInFlight = false;
@@ -410,7 +416,11 @@ function providerOrder(authoring = false): Array<'groq' | 'gemini' | 'zai'> {
   const order = raw.filter((entry): entry is 'groq' | 'gemini' | 'zai' =>
     entry === 'groq' || entry === 'gemini' || entry === 'zai',
   );
-  const resolved: Array<'groq' | 'gemini' | 'zai'> = order.length > 0 ? order : ['groq', 'gemini', 'zai'];
+  // Z.ai is never offered: its API terms prohibit education services and services
+  // for under-18s, so the entry is filtered out even when the config names it.
+  const withoutZai = order.filter((provider) => provider !== 'zai');
+  const resolved: Array<'groq' | 'gemini' | 'zai'> =
+    withoutZai.length > 0 ? withoutZai : ['groq', 'gemini'];
   // A learner's own words never leave for a provider that may train on them.
   return authoring ? resolved : resolved.filter((provider) => provider !== 'gemini');
 }
@@ -598,6 +608,7 @@ async function completeInOrder(
       }
     }
     if (provider === 'zai') {
+      // Unreachable while the terms stand: providerOrder() never yields 'zai'.
       if (!zaiUsable()) continue;
       try {
         return await callZai(messages, temperature, maxTokens);

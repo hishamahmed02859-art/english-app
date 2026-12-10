@@ -21,7 +21,8 @@ const envSchema = z.object({
   ZAI_BASE_URL: z.string().min(1).default('https://api.z.ai/api/paas/v4'),
   ZAI_MODEL: z.string().min(1).default('glm-4.7-flash'),
   /** Provider order for background work, e.g. "groq,zai". Config only, no code change to flip. */
-  AI_PROVIDER_ORDER: z.string().min(1).default('groq,gemini,zai'),
+  // Z.ai is excluded: its API terms forbid education services and under-18 services.
+  AI_PROVIDER_ORDER: z.string().min(1).default('groq,gemini'),
   AI_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
   AI_MODEL_FALLBACK: z.string().min(1).default('qwen/qwen3.8-27b'),
   YOUTUBE_VIDEO_ID: z.string().min(1).default('nSrjNHK6slw'),
