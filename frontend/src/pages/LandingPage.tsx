@@ -166,7 +166,7 @@ export function LandingPage() {
           <Link to="/about" className="hover:text-brand-700">{t('landing.about')}</Link>
           <Link to="/privacy" className="hover:text-brand-700">{t('landing.privacy')}</Link>
           <Link to="/terms" className="hover:text-brand-700">{t('landing.terms')}</Link>
-          <Link to="/feedback" className="hover:text-brand-700">{t('landing.support')}</Link>
+          <Link to="/contact" className="hover:text-brand-700">{t('landing.support')}</Link>
         </footer>
       </main>
     </div>

@@ -8,6 +8,7 @@ import { AILabPage } from './pages/AILabPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LessonPage } from './pages/LessonPage';
 import { LandingPage } from './pages/LandingPage';
+import { PublicFeedbackPage } from './pages/PublicFeedbackPage';
 import { InfoPage } from './pages/InfoPage';
 import { LevelLessonsPage } from './pages/LevelLessonsPage';
 import { LevelsPage } from './pages/LevelsPage';
@@ -31,6 +32,7 @@ export default function App() {
       <Route path="/about" element={<InfoPage kind="about" />} />
       <Route path="/privacy" element={<InfoPage kind="privacy" />} />
       <Route path="/terms" element={<InfoPage kind="terms" />} />
+      <Route path="/contact" element={<PublicFeedbackPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/register" element={<RegisterPage />} />

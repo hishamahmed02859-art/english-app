@@ -160,6 +160,8 @@ export const dailyTasksApi = {
 export const feedbackApi = {
   send: (body: { kind: FeedbackKind; message: string; page?: string }) =>
     postData<FeedbackItem>('/feedback', body),
+  sendPublic: (body: { kind: FeedbackKind; message: string; name?: string; email?: string; page?: string }) =>
+    postData<{ received: boolean }>('/feedback/public', body),
   mine: () => getData<FeedbackItem[]>('/feedback/mine'),
   remove: (id: number) => deleteData<{ deleted: boolean }>(`/feedback/${id}`),
 };

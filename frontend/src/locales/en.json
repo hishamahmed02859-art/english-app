@@ -618,5 +618,18 @@
   "wake": {
     "warming": "Waking the server, one moment...",
     "failed": "The server did not wake just now. Try refreshing the page."
+  },
+  "contact": {
+    "title": "Feedback or a problem",
+    "intro": "Write to us without creating an account. If you leave an email, the reply goes there.",
+    "nameLabel": "Your name (optional)",
+    "emailLabel": "Your email (optional)",
+    "messageLabel": "Your message",
+    "send": "Send",
+    "tooShort": "Write your message first",
+    "sent": "We got your message",
+    "sentBody": "If you left an email, the reply goes there.",
+    "another": "Send another message",
+    "privacyNote": "What you write is used to reply to you and nothing else, and it is not passed to anyone else."
   }
 }
