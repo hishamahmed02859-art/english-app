@@ -19,7 +19,9 @@ interface QuestionSet {
   createdAt: number;
 }
 
-let questionSet: QuestionSet | null = null;
+const questionSets = new Map<string, QuestionSet>();
+const MAX_CACHED_SETS = 2000;
+const GRADING_WINDOW_MS = 6 * 60 * 60 * 1000;
 
 const aiQuestionSchema = z.object({
   level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']),
@@ -58,9 +60,7 @@ async function generateWithAi(): Promise<PlacementQuestion[]> {
   );
 }
 
-async function getQuestionSet(): Promise<QuestionSet> {
-  if (isFresh(questionSet)) return questionSet;
-
+async function buildQuestionSet(): Promise<QuestionSet> {
   if (aiConfigured) {
     try {
       const generated = await generateWithAi();
@@ -74,8 +74,7 @@ async function getQuestionSet(): Promise<QuestionSet> {
           `[placement] AI returned ${generated.length} questions; filled ${questions.length - generated.length} from the built-in bank`,
         );
       }
-      questionSet = { questions: normalise(questions).slice(0, 20), source: 'ai', createdAt: Date.now() };
-      return questionSet;
+      return { questions: normalise(questions).slice(0, 20), source: 'ai', createdAt: Date.now() };
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       console.warn(`[placement] AI generation failed (${reason}); using the built-in question bank`);
@@ -83,12 +82,32 @@ async function getQuestionSet(): Promise<QuestionSet> {
   }
 
   if (!aiConfigured) console.warn('[placement] AI is not configured; using the built-in question bank');
-  questionSet = {
+  return {
     questions: normalise(PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest)),
     source: 'fallback',
     createdAt: Date.now(),
   };
-  return questionSet;
+}
+
+function trimQuestionSets(): void {
+  if (questionSets.size <= MAX_CACHED_SETS) return;
+  const oldest = [...questionSets.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt);
+  for (const [key] of oldest.slice(0, questionSets.size - MAX_CACHED_SETS)) questionSets.delete(key);
+}
+
+async function getQuestionSet(userId: string, options: { retake?: boolean } = {}): Promise<QuestionSet> {
+  const existing = questionSets.get(userId) ?? null;
+  if (!options.retake && isFresh(existing)) return existing;
+  const set = await buildQuestionSet();
+  questionSets.set(userId, set);
+  trimQuestionSets();
+  return set;
+}
+
+function currentQuestionSet(userId: string): QuestionSet | null {
+  const set = questionSets.get(userId) ?? null;
+  if (!set) return null;
+  return Date.now() - set.createdAt < GRADING_WINDOW_MS ? set : null;
 }
 
 function toAnswerIndex(question: PlacementQuestion, answer: number | string): number | null {
@@ -132,8 +151,9 @@ function summariseSkills(
 placementRouter.get(
   '/questions',
   authenticate,
-  asyncHandler(async (_req, res) => {
-    const set = await getQuestionSet();
+  asyncHandler(async (req, res) => {
+    const retake = req.query.retake === '1' || req.query.retake === 'true';
+    const set = await getQuestionSet(req.user!.id, { retake });
     return ok(res, {
       questions: set.questions.map(({ correctIndex: _correctIndex, ...rest }) => rest),
       source: set.source,
@@ -157,7 +177,10 @@ placementRouter.post(
   authenticate,
   asyncHandler(async (req, res) => {
     const body = submitSchema.parse(req.body);
-    const set = await getQuestionSet();
+    const set = currentQuestionSet(req.user!.id);
+    if (!set) {
+      throw new AppError('This placement test has expired. Start it again to get a fresh set of questions.', 400);
+    }
     const byId = new Map(set.questions.map((question) => [question.id, question] as const));
 
     const perLevel = new Map<CefrLevel, { correct: number; total: number }>();

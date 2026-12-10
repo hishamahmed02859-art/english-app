@@ -29,11 +29,11 @@ export function PlacementPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const loadQuestions = useCallback(async () => {
+  const loadQuestions = useCallback(async (retake = false) => {
     setLoading(true);
     setError('');
     try {
-      const data = await placementApi.questions();
+      const data = await placementApi.questions(retake);
       setQuestions(data.questions);
       setSource(data.source);
       setAnswers({});
@@ -81,8 +81,8 @@ export function PlacementPage() {
         <Card>
           <h1 className="text-2xl font-bold">{t('placement.title')}</h1>
           <p className="mt-2 text-slate-600">{t('placement.intro')}</p>
-          {error ? <div className="mt-4"><ErrorBanner message={error} onRetry={loadQuestions} /></div> : null}
-          <Button className="mt-5" size="lg" loading={loading} onClick={loadQuestions}>
+          {error ? <div className="mt-4"><ErrorBanner message={error} onRetry={() => loadQuestions()} /></div> : null}
+          <Button className="mt-5" size="lg" loading={loading} onClick={() => loadQuestions()}>
             {t('placement.start')}
           </Button>
         </Card>
@@ -122,7 +122,7 @@ export function PlacementPage() {
             <Button size="lg" onClick={() => navigate('/dashboard')}>
               {t('placement.continue')}
             </Button>
-            <Button size="lg" variant="ghost" loading={loading} onClick={loadQuestions}>
+            <Button size="lg" variant="ghost" loading={loading} onClick={() => loadQuestions(true)}>
               {t('placement.retake')}
             </Button>
           </div>
