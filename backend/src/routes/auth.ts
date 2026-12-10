@@ -68,6 +68,76 @@ const preferencesSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
 });
 
+const emailChangeSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').max(255),
+  password: z.string().min(1, 'Password is required'),
+});
+
+authRouter.post(
+  '/me/email',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const body = emailChangeSchema.parse(req.body);
+    const user = req.user!;
+    const matches = await bcrypt.compare(body.password, user.password_hash);
+    if (!matches) throw new AppError('That password is not right', 401);
+
+    const email = body.email.toLowerCase();
+    if (email === user.email.toLowerCase()) throw new AppError('That is already your email address', 400);
+    const taken = await findUserByEmail(email);
+    if (taken) throw new AppError('An account with this email already exists', 409);
+
+    // A new address starts unconfirmed, and any code sent to the old one stops working.
+    const { rows } = await query<UserRow>(
+      `UPDATE users SET email = $2, email_verified_at = NULL WHERE id = $1 RETURNING *`,
+      [user.id, email],
+    );
+    await query(`UPDATE email_codes SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`, [user.id]);
+    return ok(res, { user: toPublicUser(rows[0]) });
+  }),
+);
+
+const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(100),
+});
+
+authRouter.post(
+  '/me/password',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const body = passwordChangeSchema.parse(req.body);
+    const user = req.user!;
+    const matches = await bcrypt.compare(body.currentPassword, user.password_hash);
+    if (!matches) throw new AppError('That password is not right', 401);
+    const passwordHash = await bcrypt.hash(body.newPassword, 10);
+    await query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, passwordHash]);
+    return ok(res, { changed: true });
+  }),
+);
+
+const deleteSchema = z.object({
+  password: z.string().min(1, 'Password is required'),
+  confirm: z.literal('DELETE'),
+});
+
+/**
+ * Deleting an account is irreversible: it needs the password and the word DELETE
+ * typed out. Everything the learner owns is removed with the account.
+ */
+authRouter.delete(
+  '/me',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const body = deleteSchema.parse(req.body);
+    const user = req.user!;
+    const matches = await bcrypt.compare(body.password, user.password_hash);
+    if (!matches) throw new AppError('That password is not right', 401);
+    await query('DELETE FROM users WHERE id = $1', [user.id]);
+    return ok(res, { deleted: true });
+  }),
+);
+
 authRouter.patch(
   '/me',
   authenticate,
