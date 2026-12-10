@@ -426,6 +426,31 @@ let zaiInFlight = false;
 let zaiBusyUntil = 0;
 let zaiSpentDay: string | null = null;
 
+/**
+ * The last few calls, in memory, so /api/health can say which provider actually
+ * answered. Free tiers fail over silently, and a build log is not always readable
+ * in production, so the service reports its own last calls.
+ */
+export type AiCallRecord = {
+  at: string;
+  provider: 'groq' | 'cloudflare' | 'gemini' | 'zai' | 'openai';
+  model: string;
+  task: 'fast' | 'strong';
+  chars: number;
+  ms: number;
+};
+
+const recentAiCalls: AiCallRecord[] = [];
+
+function recordAiCall(entry: AiCallRecord): void {
+  recentAiCalls.push(entry);
+  if (recentAiCalls.length > 10) recentAiCalls.shift();
+}
+
+export function aiCallLog(): AiCallRecord[] {
+  return recentAiCalls.slice();
+}
+
 function providerOrder(authoring = false): Array<'groq' | 'cloudflare' | 'gemini' | 'zai'> {
   const raw = (process.env.AI_PROVIDER_ORDER ?? env.AI_PROVIDER_ORDER ?? 'groq,zai')
     .split(',')
@@ -687,7 +712,10 @@ async function completeInOrder(
   for (const provider of providerOrder(authoring)) {
     if (provider === 'groq') {
       try {
-        return await callWithRotation(messages, temperature, maxTokens, startModel);
+        const started = Date.now();
+        const text = await callWithRotation(messages, temperature, maxTokens, startModel);
+        recordAiCall({ at: new Date().toISOString(), provider: 'groq', model: startModel, task: model, chars: text.length, ms: Date.now() - started });
+        return text;
       } catch (error) {
         lastError = error;
         continue;
@@ -696,7 +724,17 @@ async function completeInOrder(
     if (provider === 'cloudflare') {
       if (!cloudflareUsable()) continue;
       try {
-        return await callCloudflare(messages, temperature, maxTokens, model);
+        const started = Date.now();
+        const text = await callCloudflare(messages, temperature, maxTokens, model);
+        recordAiCall({
+          at: new Date().toISOString(),
+          provider: 'cloudflare',
+          model: model === 'strong' ? env.CLOUDFLARE_STRONG_MODEL : env.CLOUDFLARE_FAST_MODEL,
+          task: model,
+          chars: text.length,
+          ms: Date.now() - started,
+        });
+        return text;
       } catch (error) {
         lastError = error;
         continue;
@@ -705,7 +743,10 @@ async function completeInOrder(
     if (provider === 'gemini') {
       if (!geminiUsable()) continue;
       try {
-        return await callGemini(messages, temperature, maxTokens);
+        const started = Date.now();
+        const text = await callGemini(messages, temperature, maxTokens);
+        recordAiCall({ at: new Date().toISOString(), provider: 'gemini', model: env.GEMINI_MODEL, task: model, chars: text.length, ms: Date.now() - started });
+        return text;
       } catch (error) {
         lastError = error;
         continue;

@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { aiConfigured, env } from './config/env';
+import { aiCallLog } from './services/aiService';
 import { closePool, query } from './config/db';
 import { scheduleDailyTasks } from './jobs/dailyTasks';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
@@ -67,6 +68,7 @@ app.get('/api/health', async (_req, res) => {
     status: 'ok',
     database,
     aiConfigured,
+    ai: { providerOrder: env.AI_PROVIDER_ORDER, lastCalls: aiCallLog() },
     environment: env.NODE_ENV,
     uptimeSeconds: Math.round(process.uptime()),
   });
