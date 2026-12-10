@@ -596,7 +596,8 @@
         "We do not store: card details. There are no ads and no data is sold.",
         "Voice: speech recognition and speech output run on your device. What reaches the server is only the text, exactly as if you had typed it.",
         "AI: lesson text and your answer go to the provider (Groq or Cloudflare) to generate the explanation and correction, on free tiers with no-training terms.",
-        "To delete your account and everything in it, send a message from the feedback page and we delete it."
+        "To delete your account and everything in it, send a message from the feedback page and we delete it.",
+        "Guest accounts: if you try the app without registering, the account created holds no name, no email and nothing personal, and it is deleted on request."
       ]
     },
     "terms": {
@@ -609,7 +610,9 @@
         "The app keeps changing, so a feature can change or stop, and we say so on the feedback page when it does.",
         "An account used in an abusive or excessively automated way can be stopped."
       ]
-    }
+    },
+    "byBrand": "By {{brand}}",
+    "updated": "Last updated: December 2026"
   },
   "guest": {
     "banner": "You are trying this as a guest, and your progress is not saved to an account.",
@@ -630,6 +633,7 @@
     "sent": "We got your message",
     "sentBody": "If you left an email, the reply goes there.",
     "another": "Send another message",
-    "privacyNote": "What you write is used to reply to you and nothing else, and it is not passed to anyone else."
+    "privacyNote": "What you write is used to reply to you and nothing else, and it is not passed to anyone else.",
+    "stuck": "Cannot sign in, or a problem with your account? Write to us without an account"
   }
 }

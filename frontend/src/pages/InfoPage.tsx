@@ -5,6 +5,13 @@ import { ArrowRight } from 'lucide-react';
 type Kind = 'about' | 'privacy' | 'terms';
 
 /**
+ * The identity line lives here and only here. It stays empty until the owner decides
+ * whether the app carries the name of his content brand; nothing else in the app
+ * should name it.
+ */
+const BRAND_NAME = '';
+
+/**
  * The short, true pages a stranger looks for before trusting a site: what this is,
  * what happens to his data, and what he is agreeing to. No boilerplate.
  */
@@ -21,7 +28,11 @@ export function InfoPage({ kind }: { kind: Kind }) {
         </Link>
         <div className="rounded-3xl bg-white p-6 shadow-sm">
           <h1 className="text-xl font-black text-slate-900">{t(`legal.${kind}.title`)}</h1>
+          {kind === 'about' && BRAND_NAME ? (
+            <p className="mt-1 text-sm font-bold text-brand-700">{t('legal.byBrand', { brand: BRAND_NAME })}</p>
+          ) : null}
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{t(`legal.${kind}.intro`)}</p>
+          <p className="mt-1 text-[11px] font-semibold text-slate-400">{t('legal.updated')}</p>
           <ul className="mt-4 space-y-2">
             {list.map((item, index) => (
               <li key={index} className="flex gap-2 text-sm leading-relaxed text-slate-600">

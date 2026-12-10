@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { GraduationCap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,6 +21,11 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           {children}
         </div>
         <p className="mt-4 text-center text-xs leading-relaxed text-slate-500">{t('app.pilotNotice')}</p>
+        <p className="mt-2 text-center text-xs font-semibold text-slate-500">
+          <Link to="/contact" className="text-brand-700 underline decoration-brand-200 underline-offset-2">
+            {t('contact.stuck')}
+          </Link>
+        </p>
       </div>
     </div>
   );
