@@ -71,8 +71,20 @@ export function speak(text: string, lang = 'en-US', rate = getSpeechRate(), onEn
   const voice = voiceFor(lang);
   if (voice) utterance.voice = voice;
   if (onEnd) {
-    utterance.onend = () => onEnd();
-    utterance.onerror = () => onEnd();
+    // Some devices never fire onend: a silenced tab, a missing voice, a cancelled
+    // utterance. Without a fallback the conversation would wait forever, so the
+    // callback is also armed on a timer that matches a slow reading of the text.
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(watchdog);
+      onEnd();
+    };
+    const words = text.trim().split(/\s+/).length;
+    const watchdog = window.setTimeout(finish, Math.round((words * 420) / Math.max(rate, 0.4)) + 3000);
+    utterance.onend = finish;
+    utterance.onerror = finish;
   }
   window.speechSynthesis.speak(utterance);
 }
