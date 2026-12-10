@@ -573,7 +573,7 @@ async function completeInOrder(
   for (const provider of providerOrder()) {
     if (provider === 'groq') {
       try {
-        return await completeInOrder(messages, temperature, maxTokens, startModel);
+        return await callWithRotation(messages, temperature, maxTokens, startModel);
       } catch (error) {
         lastError = error;
         continue;
@@ -608,7 +608,7 @@ async function completeWithRetry(
   startModel: string,
 ): Promise<string> {
   try {
-    return await callWithRotation(messages, temperature, maxTokens, startModel);
+    return await completeInOrder(messages, temperature, maxTokens, startModel);
   } catch (firstError) {
     const reason = firstError instanceof Error ? firstError.message : String(firstError);
     if (firstError instanceof AppError && /busy/i.test(firstError.message)) throw firstError;
@@ -630,7 +630,8 @@ export async function chatComplete(
   const temperature = options.temperature ?? 0.7;
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_TOKENS;
   await ensureUsageLoaded();
-  if (options.interactive === false) {
+  const groqFirst = providerOrder()[0] === 'groq';
+  if (groqFirst && options.interactive === false) {
     // Background work yields to the learner: it waits for a quiet minute and for
     // room inside its own share of the shared budget instead of failing.
     const quietFor = Date.now() - usage.lastInteractiveAt;
@@ -640,12 +641,14 @@ export async function chatComplete(
       if (hasRoom(messages, maxTokens, false)) break;
       await sleep(10_000);
     }
-  } else {
+  } else if (groqFirst) {
     usage.lastInteractiveAt = Date.now();
   }
-  reserveBudget(messages, maxTokens, options.interactive !== false);
   const model = pickModel(estimateTokens(messages, maxTokens), options.interactive !== false);
-  recordUsage(messages, maxTokens, model);
+  if (groqFirst) {
+    reserveBudget(messages, maxTokens, options.interactive !== false);
+    recordUsage(messages, maxTokens, model);
+  }
   return completeWithRetry(messages, temperature, maxTokens, model);
 }
 
