@@ -14,7 +14,7 @@ export default {
         surface: '#f3f4f6',
       },
       fontFamily: {
-        sans: ['Segoe UI', 'Noto Naskh Arabic', 'Tahoma', 'system-ui', 'sans-serif'],
+        sans: ['IBM Plex Sans Arabic', 'Segoe UI', 'system-ui', 'sans-serif'],
       },
     },
   },
