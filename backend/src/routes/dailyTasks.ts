@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../config/db';
 import { authenticate } from '../middleware/authenticate';
+import { ensureDailyTasksForUser } from '../services/dailyTasks';
 import { AppError, asyncHandler, ok } from '../utils/http';
 
 export const dailyTasksRouter = Router();
@@ -32,12 +33,25 @@ function toPublic(row: DailyTaskRow) {
 dailyTasksRouter.get(
   '/today',
   asyncHandler(async (req, res) => {
-    const rows = await query<DailyTaskRow>(
-      `SELECT * FROM daily_tasks
-        WHERE user_id = $1 AND due_date = CURRENT_DATE
-        ORDER BY status ASC, id ASC`,
-      [req.user!.id],
-    );
+    const read = () =>
+      query<DailyTaskRow>(
+        `SELECT * FROM daily_tasks
+          WHERE user_id = $1 AND due_date = CURRENT_DATE
+          ORDER BY status ASC, id ASC`,
+        [req.user!.id],
+      );
+
+    let rows = await read();
+    if (rows.rows.length === 0) {
+      // Nothing yet today: write today's tasks now rather than showing an empty card.
+      try {
+        await ensureDailyTasksForUser(req.user!.id, req.user!.current_level);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`[daily-tasks] on-demand generation failed: ${reason}`);
+      }
+      rows = await read();
+    }
     return ok(res, rows.rows.map(toPublic));
   }),
 );

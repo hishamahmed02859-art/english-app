@@ -3,6 +3,7 @@ import { query } from '../config/db';
 import { authenticate } from '../middleware/authenticate';
 import { formatTimestamp, lessonSegment } from '../data/videoChapters';
 import { buildCurriculumView, findLessonView, LessonView, LevelView } from '../services/curriculum';
+import { ensureDailyTasksForUser } from '../services/dailyTasks';
 import { toPublicUser } from '../services/users';
 import { XP_PER_LESSON, touchActivity } from '../services/progress';
 import { TaskRow, UserRow } from '../types/models';
@@ -138,6 +139,13 @@ lessonsRouter.post(
 
     const xpAwarded = alreadyCompleted ? 0 : XP_PER_LESSON;
     const user = await touchActivity(req.user!.id, xpAwarded);
+
+    // Finishing a lesson is what earns the day's tasks, so they are written now and
+    // the dashboard has them ready. A failure here never blocks the completion.
+    void ensureDailyTasksForUser(req.user!.id, user.current_level).catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(`[daily-tasks] could not write tasks after lesson ${lessonId}: ${reason}`);
+    });
 
     return ok(res, {
       lessonId,
