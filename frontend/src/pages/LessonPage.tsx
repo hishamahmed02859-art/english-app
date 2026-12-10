@@ -207,14 +207,25 @@ export function LessonPage() {
               : null}{' '}
             {t('lesson.videoNote')}
           </p>
-          <a
-            href={video.youtubeUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-sm font-bold text-brand-700"
-          >
-            <ExternalLink size={15} /> {t('lesson.openYoutube')}
-          </a>
+          <div className="flex items-center gap-3">
+            {shadowSentence ? (
+              <button
+                type="button"
+                onClick={() => document.getElementById('shadowing')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                className="inline-flex items-center gap-1 text-sm font-bold text-brand-700"
+              >
+                <Mic size={15} /> {t('shadow.title')}
+              </button>
+            ) : null}
+            <a
+              href={video.youtubeUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-sm font-bold text-brand-700"
+            >
+              <ExternalLink size={15} /> {t('lesson.openYoutube')}
+            </a>
+          </div>
         </div>
       </Card>
 
@@ -311,7 +322,11 @@ export function LessonPage() {
         </Card>
       ) : null}
 
-      {shadowSentence ? <ShadowingCard sentence={shadowSentence} /> : null}
+      {shadowSentence ? (
+        <div id="shadowing">
+          <ShadowingCard sentence={shadowSentence} />
+        </div>
+      ) : null}
 
       <Card>
         <h2 className="flex items-center gap-2 text-lg font-bold">
