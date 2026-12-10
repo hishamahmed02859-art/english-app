@@ -28,6 +28,7 @@ export function ExamPage({ kind }: { kind: Kind }) {
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [items, setItems] = useState<ExamClientItem[]>([]);
+  const [sessionId, setSessionId] = useState('');
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [index, setIndex] = useState(0);
   const [draft, setDraft] = useState('');
@@ -51,6 +52,7 @@ export function ExamPage({ kind }: { kind: Kind }) {
             ? await examsApi.finalItems()
             : await examsApi.levelItems(code ?? '');
       setItems(data.items);
+      setSessionId(data.sessionId);
       setAnswers({});
       setIndex(0);
       setDraft('');
@@ -95,12 +97,7 @@ export function ExamPage({ kind }: { kind: Kind }) {
         answer: answers[item.id]?.answer ?? null,
         skipped: answers[item.id]?.skipped ?? true,
       }));
-      const data = await examsApi.submit({
-        kind,
-        level: kind === 'level' ? (code as 'A1') : undefined,
-        retake: attempt > 0,
-        answers: payload,
-      });
+      const data = await examsApi.submit({ sessionId, answers: payload });
       setResult(data);
       setPhase('result');
     } catch (caught) {

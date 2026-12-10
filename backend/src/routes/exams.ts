@@ -52,27 +52,37 @@ function toClientItem(item: ExamItem) {
   };
 }
 
-async function serveItems(kind: string, levelCode: string | undefined, fresh: boolean) {
+async function serveItems(
+  kind: string,
+  levelCode: string | undefined,
+  fresh: boolean,
+  userId: string,
+) {
   const { blueprint, level } = blueprintFor(kind, levelCode);
   const { items, source } = await buildExamItems(blueprint, { fresh });
-  return { blueprint, level, items, source };
+  const session = await query<{ id: string }>(
+    `INSERT INTO exam_sessions (id, user_id, kind, level, items, source)
+     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5) RETURNING id`,
+    [userId, kind, level, JSON.stringify(items), source],
+  );
+  return { blueprint, level, items, source, sessionId: session.rows[0].id };
 }
 
 examsRouter.get(
   '/placement/items',
   authenticate,
-  asyncHandler(async (_req, res) => {
-    const { items, source, level } = await serveItems('placement', undefined, false);
-    return ok(res, { kind: 'placement', level, source, items: items.map(toClientItem) });
+  asyncHandler(async (req, res) => {
+    const { items, source, level, sessionId } = await serveItems('placement', undefined, false, req.user!.id);
+    return ok(res, { sessionId, kind: 'placement', level, source, items: items.map(toClientItem) });
   }),
 );
 
 examsRouter.get(
   '/final/items',
   authenticate,
-  asyncHandler(async (_req, res) => {
-    const { items, source, level } = await serveItems('final', undefined, false);
-    return ok(res, { kind: 'final', level, source, items: items.map(toClientItem) });
+  asyncHandler(async (req, res) => {
+    const { items, source, level, sessionId } = await serveItems('final', undefined, false, req.user!.id);
+    return ok(res, { sessionId, kind: 'final', level, source, items: items.map(toClientItem) });
   }),
 );
 
@@ -80,15 +90,13 @@ examsRouter.get(
   '/level/:code/items',
   authenticate,
   asyncHandler(async (req, res) => {
-    const { items, source, level } = await serveItems('level', req.params.code, false);
-    return ok(res, { kind: 'level', level, source, items: items.map(toClientItem) });
+    const { items, source, level, sessionId } = await serveItems('level', req.params.code, false, req.user!.id);
+    return ok(res, { sessionId, kind: 'level', level, source, items: items.map(toClientItem) });
   }),
 );
 
 const submitSchema = z.object({
-  kind: z.enum(['placement', 'level', 'final']),
-  level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']).optional(),
-  retake: z.boolean().optional().default(false),
+  sessionId: z.string().uuid(),
   answers: z
     .array(
       z.object({
@@ -105,10 +113,24 @@ examsRouter.post(
   authenticate,
   asyncHandler(async (req, res) => {
     const body = submitSchema.parse(req.body);
-    const { blueprint, level } = blueprintFor(body.kind, body.level);
-    const { items, source } = await buildExamItems(blueprint, {
-      fresh: EXAM_FLAGS.freshItemsOnRetake && body.retake,
-    });
+    const user: UserRow = req.user!;
+
+    const session = await query<{
+      id: string;
+      kind: 'placement' | 'level' | 'final';
+      level: CefrLevel | null;
+      items: ExamItem[];
+      source: 'ai' | 'fallback';
+    }>(
+      `SELECT id, kind, level, items, source FROM exam_sessions
+        WHERE id = $1 AND user_id = $2`,
+      [body.sessionId, user.id],
+    );
+    if (session.rows.length === 0) {
+      throw new AppError('That exam is no longer open. Start a new one.', 404);
+    }
+    const stored = session.rows[0];
+    const items = stored.items;
 
     const known = new Set(items.map((item) => item.id));
     const answers: ExamAnswer[] = body.answers
@@ -119,8 +141,7 @@ examsRouter.post(
       throw new AppError('None of the submitted answers matched this exam', 400);
     }
 
-    const result = await gradeExam(items, answers, body.kind, level);
-    const user: UserRow = req.user!;
+    const result = await gradeExam(items, answers, stored.kind, stored.level);
 
     await query(
       `INSERT INTO exam_results (user_id, kind, level, correct_count, total, score_percent, source, details)
@@ -132,19 +153,19 @@ examsRouter.post(
         result.correctCount,
         result.total,
         result.scorePercent,
-        source,
+        stored.source,
         JSON.stringify(result.items),
       ],
     );
 
-    if (body.kind === 'placement') {
+    if (stored.kind === 'placement') {
       await query('UPDATE users SET current_level = $2, placement_done = TRUE WHERE id = $1', [
         user.id,
         levelFromScore(result.scorePercent),
       ]);
     }
 
-    return ok(res, { ...result, source, flags: EXAM_FLAGS });
+    return ok(res, { ...result, source: stored.source, flags: EXAM_FLAGS });
   }),
 );
 

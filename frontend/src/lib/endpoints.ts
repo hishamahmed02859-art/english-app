@@ -187,9 +187,7 @@ export const examsApi = {
   finalItems: () => getData<ExamItemsResponse>('/exams/final/items'),
   levelItems: (code: string) => getData<ExamItemsResponse>(`/exams/level/${code}/items`),
   submit: (body: {
-    kind: 'placement' | 'level' | 'final';
-    level?: string;
-    retake?: boolean;
+    sessionId: string;
     answers: Array<{ itemId: string; answer: number | string | null; skipped: boolean }>;
   }) => postData<ExamResponse>('/exams/submit', body),
 };

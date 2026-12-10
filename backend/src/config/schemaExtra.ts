@@ -91,4 +91,17 @@ export const extraSchemaStatements: string[] = [
     created_at TIMESTAMP DEFAULT NOW()
 )`,
   `CREATE INDEX IF NOT EXISTS idx_exam_results_user ON exam_results(user_id, created_at DESC)`,
+  // The item set a learner is looking at, stored so grading judges exactly the
+  // items they saw. It also stops a submit from rebuilding the exam (and paying
+  // the shared AI budget twice) just to grade it.
+  `CREATE TABLE IF NOT EXISTS exam_sessions (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind VARCHAR(20) NOT NULL CHECK (kind IN ('placement','level','final')),
+    level VARCHAR(4),
+    items JSONB NOT NULL,
+    source VARCHAR(20) NOT NULL DEFAULT 'ai',
+    created_at TIMESTAMP DEFAULT NOW()
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_exam_sessions_user ON exam_sessions(user_id, created_at DESC)`,
 ];

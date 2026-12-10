@@ -290,6 +290,7 @@ export type ExamClientItem =
   | { id: string; kind: 'listen_write'; level: string; audioText: string; hintAr: string };
 
 export interface ExamItemsResponse {
+  sessionId: string;
   kind: 'placement' | 'level' | 'final';
   level: string | null;
   source: 'ai' | 'fallback';
