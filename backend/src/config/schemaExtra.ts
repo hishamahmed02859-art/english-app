@@ -4,8 +4,26 @@
  * exactly as specified; nothing here alters those tables.
  */
 export const extraSchemaStatements: string[] = [
-  `ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_type_check`,
-  `ALTER TABLE tasks ADD CONSTRAINT tasks_type_check CHECK (type IN ('writing','speaking','reading','listening','quiz'))`,
+  `DO $$
+   BEGIN
+     IF EXISTS (
+       SELECT 1 FROM pg_constraint
+       WHERE conrelid = to_regclass('public.tasks')
+         AND conname = 'tasks_type_check'
+         AND pg_get_constraintdef(oid) NOT LIKE '%reading%'
+     ) THEN
+       ALTER TABLE tasks DROP CONSTRAINT tasks_type_check;
+     END IF;
+     IF NOT EXISTS (
+       SELECT 1 FROM pg_constraint
+       WHERE conrelid = to_regclass('public.tasks')
+         AND conname = 'tasks_type_check'
+         AND pg_get_constraintdef(oid) LIKE '%reading%'
+     ) THEN
+       ALTER TABLE tasks ADD CONSTRAINT tasks_type_check CHECK (type IN ('writing','speaking','reading','listening','quiz'));
+     END IF;
+   END
+   $$`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMP`,
   `CREATE TABLE IF NOT EXISTS email_codes (
     id SERIAL PRIMARY KEY,
