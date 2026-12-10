@@ -42,7 +42,10 @@
     "speechRate": "Speech speed",
     "offline": "No internet connection. The app is running from its saved copy.",
     "pause": "Pause",
-    "resume": "Resume"
+    "resume": "Resume",
+    "done": "Done",
+    "read": "Read",
+    "notStarted": "Not started"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -380,7 +383,11 @@
     "sourceNote": "The level start and end come from the video's own description.",
     "noChapter": "This level has no part in the video; its lessons come from the curriculum itself.",
     "watch": "Play from the start of the level",
-    "range": "{{start}} to {{end}}"
+    "range": "{{start}} to {{end}}",
+    "lessonSegmentTitle": "This lesson in the video",
+    "segmentNote": "This segment is the level's span split evenly across its lessons, not the video owner's own split.",
+    "watchSegment": "Watch this segment",
+    "hideSegment": "Close the video"
   },
   "exam": {
     "nav": "Assessment",

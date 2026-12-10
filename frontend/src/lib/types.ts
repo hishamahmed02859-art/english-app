@@ -35,6 +35,8 @@ export interface LessonSummary {
   status: 'not_started' | 'in_progress' | 'completed';
   score: number;
   videoStartSec: number;
+  videoEndSec: number;
+  segmentSource: 'lesson' | 'level-split' | 'none';
 }
 
 export interface TaskDetail {

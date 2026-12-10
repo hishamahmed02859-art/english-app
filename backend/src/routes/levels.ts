@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate';
+import { lessonSegment } from '../data/videoChapters';
 import { buildCurriculumView } from '../services/curriculum';
 import { AppError, asyncHandler, ok } from '../utils/http';
 
@@ -48,16 +49,25 @@ levelsRouter.get(
         completedLessons: view.completedLessons,
         totalLessons: view.totalLessons,
       },
-      lessons: view.lessons.map((entry) => ({
-        id: entry.lesson.id,
-        titleAr: entry.lesson.title_ar,
-        titleEn: entry.lesson.title_en,
-        order: entry.lesson.order,
-        locked: !entry.unlocked,
-        status: entry.status,
-        score: entry.score,
-        videoStartSec: entry.lesson.video_start_sec,
-      })),
+      lessons: view.lessons.map((entry) => {
+        const stored =
+          entry.lesson.video_start_sec > 0 && entry.lesson.video_end_sec > entry.lesson.video_start_sec
+            ? { startSeconds: entry.lesson.video_start_sec, endSeconds: entry.lesson.video_end_sec }
+            : null;
+        const segment = stored ?? lessonSegment(code, entry.lesson.order, view.lessons.length);
+        return {
+          id: entry.lesson.id,
+          titleAr: entry.lesson.title_ar,
+          titleEn: entry.lesson.title_en,
+          order: entry.lesson.order,
+          locked: !entry.unlocked,
+          status: entry.status,
+          score: entry.score,
+          videoStartSec: segment?.startSeconds ?? 0,
+          videoEndSec: segment?.endSeconds ?? 0,
+          segmentSource: stored ? 'lesson' : segment ? 'level-split' : 'none',
+        };
+      }),
     });
   }),
 );

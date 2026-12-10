@@ -34,6 +34,27 @@ export function chapterForLevel(level: string): VideoChapter | null {
   return VIDEO_LEVEL_CHAPTERS.find((chapter) => chapter.code === level) ?? null;
 }
 
+/**
+ * The video's own description only marks level boundaries, never lesson ones, and
+ * the transcript is disabled, so a lesson segment is the level's span split evenly
+ * across its lessons. It is contiguous and covers the level, and the UI labels it
+ * as a computed split rather than the video's own chaptering.
+ */
+export function lessonSegment(
+  level: string,
+  order: number,
+  lessonCount: number,
+): { startSeconds: number; endSeconds: number } | null {
+  const chapter = chapterForLevel(level);
+  if (!chapter || lessonCount <= 0 || order <= 0) return null;
+  const span = chapter.endSeconds - chapter.startSeconds;
+  const size = span / lessonCount;
+  return {
+    startSeconds: Math.round(chapter.startSeconds + (order - 1) * size),
+    endSeconds: Math.round(chapter.startSeconds + order * size),
+  };
+}
+
 export function formatTimestamp(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
