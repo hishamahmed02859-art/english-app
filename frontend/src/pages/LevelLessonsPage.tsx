@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, Lock, PlayCircle, Video } from 'lucide-react';
 import { Card } from '../components/Card';
+import { LevelVideoPlayer } from '../components/LevelVideoPlayer';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Skeleton } from '../components/Skeleton';
 import { apiErrorMessage } from '../lib/api';
@@ -92,15 +93,12 @@ export function LevelLessonsPage() {
                   {t('video.range', { start: chapter.startLabel, end: chapter.endLabel })}
                 </span>
               </div>
-              <div className="overflow-hidden rounded-xl bg-slate-900">
-                <iframe
-                  title={`${chapter.code} video`}
-                  className="aspect-video w-full"
-                  src={`https://www.youtube.com/embed/${video.videoId}?start=${chapter.startSeconds}&end=${chapter.endSeconds}&rel=0`}
-                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
+              <LevelVideoPlayer
+                videoId={video.videoId}
+                startSeconds={chapter.startSeconds}
+                endSeconds={chapter.endSeconds}
+                title={`${chapter.code} video`}
+              />
               <p className="text-xs text-slate-500">{t('video.sourceNote')}</p>
             </Card>
           );
