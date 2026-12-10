@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
@@ -61,6 +61,14 @@ export function Layout() {
 
   return (
     <div className="min-h-screen bg-surface pb-20 md:pb-0">
+      {user?.isGuest ? (
+        <div className="bg-brand-700 px-4 py-1.5 text-center text-xs font-bold text-white">
+          {t('guest.banner')}{' '}
+          <Link to="/register" className="underline decoration-white/60 underline-offset-2">
+            {t('guest.bannerCta')}
+          </Link>
+        </div>
+      ) : null}
       {online ? null : (
         <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-bold text-white">
           {t('common.offline')}

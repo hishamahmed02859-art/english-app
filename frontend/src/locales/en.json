@@ -571,7 +571,9 @@
         "title": "Advanced",
         "body": "Nuance, formal writing, and argument."
       }
-    }
+    },
+    "guestCta": "Try it without an account",
+    "guestFailed": "Could not open a trial session just now. Try again, or create an account."
   },
   "legal": {
     "back": "Back",
@@ -608,5 +610,9 @@
         "An account used in an abusive or excessively automated way can be stopped."
       ]
     }
+  },
+  "guest": {
+    "banner": "You are trying this as a guest, and your progress is not saved to an account.",
+    "bannerCta": "Create an account to keep it"
   }
 }

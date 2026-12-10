@@ -16,6 +16,8 @@ export function toPublicUser(row: UserRow): PublicUser {
     emailVerified: Boolean(row.email_verified_at),
     createdAt: new Date(row.created_at).toISOString(),
     isAdmin: isAdminEmail(row.email),
+    // A guest account is one the app created for a visitor who has not registered yet.
+    isGuest: row.email.toLowerCase().endsWith('@guest.local'),
   };
 }
 

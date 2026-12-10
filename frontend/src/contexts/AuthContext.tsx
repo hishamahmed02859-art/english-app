@@ -7,6 +7,8 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<User>;
+  startGuest: () => Promise<User>;
+  upgrade: (name: string, email: string, password: string) => Promise<User>;
   logout: () => void;
   refresh: () => Promise<User | null>;
   setUser: (user: User) => void;
@@ -71,6 +73,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loggedIn;
   }, []);
 
+  const startGuest = useCallback(async () => {
+    const { token, user: guest } = await authApi.guest();
+    localStorage.setItem('token', token);
+    setUserState(guest);
+    return guest;
+  }, []);
+
+  const upgrade = useCallback(async (name: string, email: string, password: string) => {
+    const { token, user: upgraded } = await authApi.upgrade({ name, email, password });
+    localStorage.setItem('token', token);
+    setUserState(upgraded);
+    return upgraded;
+  }, []);
+
   const register = useCallback(async (name: string, email: string, password: string) => {
     const { token, user: created } = await authApi.register({ name, email, password });
     localStorage.setItem('token', token);
@@ -79,8 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, login, register, logout, refresh, setUser: setUserState }),
-    [user, loading, login, register, logout, refresh],
+    () => ({ user, loading, login, register, startGuest, upgrade, logout, refresh, setUser: setUserState }),
+    [user, loading, login, register, startGuest, upgrade, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

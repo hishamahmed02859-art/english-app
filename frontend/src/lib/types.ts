@@ -13,6 +13,7 @@ export interface User {
   createdAt: string;
   emailVerified?: boolean;
   isAdmin?: boolean;
+  isGuest?: boolean;
 }
 
 export interface LevelSummary {

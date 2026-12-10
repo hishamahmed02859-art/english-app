@@ -32,6 +32,7 @@ export interface PublicUser {
   emailVerified: boolean;
   createdAt: string;
   isAdmin: boolean;
+  isGuest: boolean;
 }
 
 export interface LevelRow {

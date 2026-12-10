@@ -10,7 +10,7 @@ import { apiErrorMessage } from '../lib/api';
 
 export function RegisterPage() {
   const { t } = useTranslation();
-  const { user, register } = useAuth();
+  const { user, register, upgrade } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +20,8 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (user) navigate(user.placementDone ? '/dashboard' : '/placement', { replace: true });
+    // A guest has a session too, but the register page is exactly where he needs to be.
+    if (user && !user.isGuest) navigate(user.placementDone ? '/dashboard' : '/placement', { replace: true });
   }, [user, navigate]);
 
   const onSubmit = async (event: FormEvent) => {
@@ -35,7 +36,10 @@ export function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      await register(name.trim(), email.trim(), password);
+      // A visitor who tried it as a guest keeps everything: this turns the guest
+      // account into a real one instead of starting a second, empty account.
+      if (user?.isGuest) await upgrade(name.trim(), email.trim(), password);
+      else await register(name.trim(), email.trim(), password);
       navigate('/placement', { replace: true });
     } catch (caught) {
       setError(apiErrorMessage(caught));

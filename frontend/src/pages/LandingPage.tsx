@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen, Briefcase, CheckCircle2, Mic, Sparkles, Table2 } from 'lucide-react';
 import { Button } from '../components/Button';
@@ -17,9 +18,26 @@ const LEVELS: Array<{ code: string; lessons: number; key: string }> = [
 
 export function LandingPage() {
   const { t } = useTranslation();
-  const { user, loading } = useAuth();
+  const { user, loading, startGuest } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
+
+  // No email, no password: a real empty account, and the offer to keep it comes later.
+  const tryGuest = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await startGuest();
+      navigate('/dashboard');
+    } catch {
+      setError(t('landing.guestFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -43,17 +61,16 @@ export function LandingPage() {
           <h1 className="text-2xl font-black leading-snug text-slate-900">{t('landing.heroTitle')}</h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">{t('landing.heroBody')}</p>
           <div className="mt-5 flex flex-wrap gap-2">
+            <Button size="lg" loading={busy} onClick={() => void tryGuest()}>
+              {t('landing.guestCta')} <ArrowLeft size={16} />
+            </Button>
             <Link to="/register">
-              <Button size="lg">
-                {t('landing.heroCta')} <ArrowLeft size={16} />
-              </Button>
-            </Link>
-            <Link to="/login">
               <Button size="lg" variant="secondary">
-                {t('landing.heroSecond')}
+                {t('landing.heroCta')}
               </Button>
             </Link>
           </div>
+          {error ? <p className="mt-2 text-xs font-bold text-red-600">{error}</p> : null}
           <p className="mt-3 text-xs font-semibold text-slate-400">{t('landing.heroNote')}</p>
         </section>
 
@@ -125,14 +142,12 @@ export function LandingPage() {
           <p className="text-lg font-black">{t('landing.endTitle')}</p>
           <p className="mt-2 text-sm leading-relaxed text-brand-50">{t('landing.endBody')}</p>
           <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="lg" loading={busy} className="bg-white text-brand-700 hover:bg-brand-50" onClick={() => void tryGuest()}>
+              {t('landing.guestCta')}
+            </Button>
             <Link to="/register">
-              <Button size="lg" className="bg-white text-brand-700 hover:bg-brand-50">
-                {t('landing.register')}
-              </Button>
-            </Link>
-            <Link to="/login">
               <Button size="lg" variant="ghost" className="text-white hover:bg-brand-600">
-                {t('landing.login')}
+                {t('landing.register')}
               </Button>
             </Link>
           </div>

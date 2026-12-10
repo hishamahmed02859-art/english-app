@@ -31,6 +31,9 @@ export const authApi = {
   register: (body: { name: string; email: string; password: string }) =>
     postData<AuthResponse>('/auth/register', body),
   login: (body: { email: string; password: string }) => postData<AuthResponse>('/auth/login', body),
+  guest: () => postData<AuthResponse>('/auth/guest', {}),
+  upgrade: (body: { name: string; email: string; password: string }) =>
+    postData<AuthResponse>('/auth/upgrade', body),
   me: () => getData<{ user: User }>('/auth/me'),
   update: (body: { uiLanguage?: 'ar' | 'en'; name?: string }) =>
     patchData<{ user: User }>('/auth/me', body),

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -54,6 +55,50 @@ authRouter.post(
     if (!matches) throw new AppError('Email or password is incorrect', 401);
 
     return ok(res, { token: signToken(user.id), user: toPublicUser(user) });
+  }),
+);
+
+/**
+ * A visitor who wants to see the app before handing over an email gets a real account,
+ * created empty and marked as a guest by its address. Everything works on it, and
+ * /upgrade turns it into a normal account without losing a minute of progress.
+ */
+authRouter.post(
+  '/guest',
+  asyncHandler(async (_req, res) => {
+    const id = randomUUID();
+    const email = `guest-${id.slice(0, 8)}-${Date.now().toString(36)}@guest.local`;
+    const passwordHash = await bcrypt.hash(id, 10);
+    const { rows } = await query<UserRow>(
+      `INSERT INTO users (name, email, password_hash, last_active)
+       VALUES ($1, $2, $3, CURRENT_DATE)
+       RETURNING *`,
+      ['ضيف', email, passwordHash],
+    );
+    const user = rows[0];
+    return ok(res, { token: signToken(user.id), user: toPublicUser(user) }, 201);
+  }),
+);
+
+authRouter.post(
+  '/upgrade',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const body = registerSchema.parse(req.body);
+    const user = req.user!;
+    if (!user.email.toLowerCase().endsWith('@guest.local')) {
+      throw new AppError('This account is already a normal account', 400);
+    }
+    const email = body.email.toLowerCase();
+    const existing = await findUserByEmail(email);
+    if (existing && existing.id !== user.id) throw new AppError('An account with this email already exists', 409);
+
+    const passwordHash = await bcrypt.hash(body.password, 10);
+    const { rows } = await query<UserRow>(
+      `UPDATE users SET name = $2, email = $3, password_hash = $4 WHERE id = $1 RETURNING *`,
+      [user.id, body.name, email, passwordHash],
+    );
+    return ok(res, { token: signToken(user.id), user: toPublicUser(rows[0]) });
   }),
 );
 
