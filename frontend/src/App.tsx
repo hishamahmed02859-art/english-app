@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ArabicVisibilityProvider } from './contexts/ArabicVisibilityContext';
+import { ServerWake } from './components/ServerWake';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminPage } from './pages/AdminPage';
 import { AILabPage } from './pages/AILabPage';
@@ -24,6 +25,7 @@ import { VocabularyPage } from './pages/VocabularyPage';
 export default function App() {
   return (
     <ArabicVisibilityProvider>
+      <ServerWake />
       <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/about" element={<InfoPage kind="about" />} />

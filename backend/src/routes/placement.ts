@@ -11,6 +11,7 @@ import {
   PlacementSkill,
 } from '../data/placementBank';
 import { authenticate } from '../middleware/authenticate';
+import { GUEST_PLACEMENT_ATTEMPTS, countGuestAiTurn } from '../middleware/guestLimits';
 import { aiConfigured, chatJSON } from '../services/aiService';
 import { JSON_ONLY_REMINDER, systemMessage, userMessage } from '../services/prompts';
 import { CEFR_ORDER, CefrLevel, UserRow } from '../types/models';
@@ -294,6 +295,17 @@ placementRouter.post(
   authenticate,
   asyncHandler(async (req, res) => {
     const body = submitSchema.parse(req.body);
+    const user0 = req.user!;
+    if (user0.email.toLowerCase().endsWith('@guest.local')) {
+      const { rows } = await query<{ n: number }>('SELECT count(*)::int AS n FROM placement_results WHERE user_id = $1', [
+        user0.id,
+      ]);
+      if ((rows[0]?.n ?? 0) >= GUEST_PLACEMENT_ATTEMPTS) {
+        throw new AppError('جربت اختبار المستوى كضيف. اعمل حساب مجاني عشان تعيده وتحفظ نتيجتك.', 429);
+      }
+    }
+    // Grading the spoken answers is an AI call, so it counts against the guest allowance.
+    countGuestAiTurn(req);
     const paper = paperFor(req.user!.id);
     const byId = new Map(paper.questions.map((question) => [question.id, question] as const));
 

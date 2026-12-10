@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { query } from '../config/db';
 import { authenticate } from '../middleware/authenticate';
+import { guardGuestCreation } from '../middleware/guestLimits';
 import { emailSenderConfigured, EMAIL_NOT_CONFIGURED_MESSAGE } from '../config/env';
 import { checkCode, issueCode, markEmailVerified } from '../services/emailCodes';
 import { findUserByEmail, toPublicUser } from '../services/users';
@@ -65,7 +66,8 @@ authRouter.post(
  */
 authRouter.post(
   '/guest',
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    guardGuestCreation(req);
     const id = randomUUID();
     const email = `guest-${id.slice(0, 8)}-${Date.now().toString(36)}@guest.local`;
     const passwordHash = await bcrypt.hash(id, 10);

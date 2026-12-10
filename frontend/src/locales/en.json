@@ -76,7 +76,8 @@
     "resetDone": "Your password has changed. You can sign in with it now.",
     "backToLogin": "Back to sign in",
     "resetCodeSent": "We sent a code to your email.",
-    "resetDeliveryUnavailable": "Email delivery is not set up on the server yet, so no code can be sent. The rest of the flow is ready and waiting for a sender key."
+    "resetDeliveryUnavailable": "Email delivery is not set up on the server yet, so no code can be sent. The rest of the flow is ready and waiting for a sender key.",
+    "pilotNotice": "The app is completely free, and so is the server, so the first open after a quiet spell can take a few seconds. The page wakes it on its own."
   },
   "dashboard": {
     "welcome": "Welcome {{name}}",
@@ -614,5 +615,9 @@
   "guest": {
     "banner": "You are trying this as a guest, and your progress is not saved to an account.",
     "bannerCta": "Create an account to keep it"
+  },
+  "wake": {
+    "warming": "Waking the server, one moment...",
+    "failed": "The server did not wake just now. Try refreshing the page."
   }
 }
