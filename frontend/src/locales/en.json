@@ -373,5 +373,12 @@
     "markRead": "Mark read",
     "markClosed": "Close",
     "from": "From"
+  },
+  "video": {
+    "levelTitle": "This level in the full video",
+    "sourceNote": "The level start and end come from the video's own description.",
+    "noChapter": "This level has no part in the video; its lessons come from the curriculum itself.",
+    "watch": "Play from the start of the level",
+    "range": "{start} to {end}"
   }
 }

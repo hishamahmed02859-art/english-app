@@ -266,3 +266,20 @@ export interface AdminFeedbackItem extends FeedbackItem {
   userName: string;
   userEmail: string;
 }
+
+export interface VideoChapter {
+  code: string;
+  titleAr: string;
+  startSeconds: number;
+  endSeconds: number;
+  startLabel: string;
+  endLabel: string;
+}
+
+export interface VideoChapters {
+  videoId: string;
+  totalSeconds: number;
+  closingSeconds: number;
+  source: 'description';
+  chapters: VideoChapter[];
+}

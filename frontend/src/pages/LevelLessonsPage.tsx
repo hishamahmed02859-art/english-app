@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CheckCircle2, Lock, PlayCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lock, PlayCircle, Video } from 'lucide-react';
 import { Card } from '../components/Card';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Skeleton } from '../components/Skeleton';
 import { apiErrorMessage } from '../lib/api';
-import { levelsApi } from '../lib/endpoints';
-import type { LessonSummary, LevelSummary } from '../lib/types';
+import { levelsApi, videoApi } from '../lib/endpoints';
+import type { LessonSummary, LevelSummary, VideoChapters } from '../lib/types';
 
 export function LevelLessonsPage() {
   const { t, i18n } = useTranslation();
@@ -16,6 +16,7 @@ export function LevelLessonsPage() {
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [video, setVideo] = useState<VideoChapters | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,6 +36,21 @@ export function LevelLessonsPage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    let cancelled = false;
+    videoApi
+      .chapters()
+      .then((data) => {
+        if (!cancelled) setVideo(data);
+      })
+      .catch(() => {
+        if (!cancelled) setVideo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const isRtl = i18n.language === 'ar';
 
   return (
@@ -52,6 +68,44 @@ export function LevelLessonsPage() {
       </div>
 
       {error ? <ErrorBanner message={error} onRetry={load} /> : null}
+
+      {video ? (
+        (() => {
+          const chapter = video.chapters.find((entry) => entry.code === level?.code);
+          if (!chapter) {
+            return (
+              <Card className="space-y-1 border-dashed">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                  <Video size={16} /> {t('video.levelTitle')}
+                </h2>
+                <p className="text-xs text-slate-500">{t('video.noChapter')}</p>
+              </Card>
+            );
+          }
+          return (
+            <Card className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                  <Video size={16} /> {t('video.levelTitle')}
+                </h2>
+                <span className="text-xs font-semibold text-slate-400" dir="ltr">
+                  {t('video.range', { start: chapter.startLabel, end: chapter.endLabel })}
+                </span>
+              </div>
+              <div className="overflow-hidden rounded-xl bg-slate-900">
+                <iframe
+                  title={`${chapter.code} video`}
+                  className="aspect-video w-full"
+                  src={`https://www.youtube.com/embed/${video.videoId}?start=${chapter.startSeconds}&end=${chapter.endSeconds}&rel=0`}
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+              <p className="text-xs text-slate-500">{t('video.sourceNote')}</p>
+            </Card>
+          );
+        })()
+      ) : null}
 
       {loading ? (
         <Card>

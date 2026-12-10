@@ -20,8 +20,7 @@ import type {
   RoleplaySessionInfo,
   TutorReply,
   User,
-  VocabularyWord,
-} from './types';
+  VocabularyWord, VideoChapters} from './types';
 
 export interface AuthResponse {
   token: string;
@@ -177,4 +176,8 @@ export const adminApi = {
     getData<{ items: AdminFeedbackItem[]; counts: Array<{ status: string; count: number }> }>('/admin/feedback'),
   setFeedbackStatus: (id: number, status: 'new' | 'read' | 'closed') =>
     patchData<AdminFeedbackItem>(`/admin/feedback/${id}`, { status }),
+};
+
+export const videoApi = {
+  chapters: () => getData<VideoChapters>('/video/chapters'),
 };
