@@ -540,7 +540,7 @@
     "how3Body": "Exercises on the lesson, and a conversation that works like a call: you talk, it answers, it corrects you, and every mistake is explained.",
     "endTitle": "Start at your level today",
     "endBody": "Sign up with an email, take the placement test, and take your first lesson the same day.",
-    "voiceNote": "Voice runs on your own device: the microphone and the speech are the browser, and no audio is uploaded.",
+    "voiceNote": "The microphone and the speaking are the browser's own: it may send the audio to its speech service, and what reaches our server is only the text.",
     "freeNote": "The app is free and the server is free too, so the first open after a quiet spell can take a few seconds.",
     "about": "About",
     "privacy": "Privacy",
@@ -594,7 +594,7 @@
       "items": [
         "We store: your name, email, hashed password, lesson progress, placement result, and your conversation and exercise messages.",
         "We do not store: card details. There are no ads and no data is sold.",
-        "Voice: speech recognition and speech output run on your device. What reaches the server is only the text, exactly as if you had typed it.",
+        "Voice: what you say into the microphone becomes text through your browser's speech recognition, and the browser may send the audio to its own speech service. What reaches our server is only the text, exactly as if you had typed it.",
         "AI: lesson text and your answer go to the provider (Groq or Cloudflare) to generate the explanation and correction, on free tiers with no-training terms.",
         "To delete your account and everything in it, send a message from the feedback page and we delete it.",
         "Guest accounts: if you try the app without registering, the account created holds no name, no email and nothing personal, and it is deleted on request."
@@ -636,13 +636,21 @@
     "privacyNote": "What you write is used to reply to you and nothing else, and it is not passed to anyone else.",
     "stuck": "Cannot sign in, or a problem with your account? Write to us without an account"
   },
+  "mic": {
+    "title": "Before you speak",
+    "notice": "What you say into the microphone becomes text through your browser's speech recognition, and the browser may send the audio to its own speech service. What reaches our server is only the text, exactly as if you had typed it.",
+    "typing": "If you would rather use no audio at all, close this and type your answer in the box. Nothing is sent.",
+    "skip": "If you would rather not use the microphone, close this and skip the exercise. Nothing is sent.",
+    "start": "Got it, start",
+    "dismiss": "Not now"
+  },
   "seo": {
     "homeTitle": "Learn English from zero to C1, explained in Arabic",
     "homeDescription": "A full English curriculum for Arabic speakers, A0 to C1: short lessons at a slow speed, exercises, a placement test, and a mic conversation that corrects you. Completely free.",
     "aboutTitle": "About | English from Zero",
     "aboutDescription": "The method behind the app, how the vocabulary is ordered by CEFR from Oxford 3000 and 5000, and why every wrong answer is explained.",
     "privacyTitle": "Privacy | English from Zero",
-    "privacyDescription": "What we store and what we do not: no card details, no ads, and voice processed on your own device.",
+    "privacyDescription": "What we store and what we do not: no card details, no ads, and what happens when you speak into the microphone.",
     "termsTitle": "Terms | English from Zero",
     "termsDescription": "Short and plain terms for using the free app.",
     "contactTitle": "Feedback or a problem | English from Zero",

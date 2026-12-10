@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiErrorMessage } from '../lib/api';
 import { levelsApi, practiceApi } from '../lib/endpoints';
 import { speak, startListening } from '../lib/speech';
+import { withMicNotice } from '../lib/micNotice';
 import { SpeakButton } from '../components/SpeakButton';
 import { VoiceChat } from '../components/VoiceChat';
 import type { LessonSummary, PracticeKind, PracticeSet } from '../lib/types';
@@ -180,14 +181,16 @@ export function PracticePage() {
       setMicOn(false);
       return;
     }
-    const recognition = startListening(
-      (transcript) => {
-        setMicOn(false);
-        setTyped(transcript);
-      },
-      () => setMicOn(false),
-    );
-    if (recognition) setMicOn(true);
+    withMicNotice(() => {
+      const recognition = startListening(
+        (transcript) => {
+          setMicOn(false);
+          setTyped(transcript);
+        },
+        () => setMicOn(false),
+      );
+      if (recognition) setMicOn(true);
+    });
   };
 
   const next = async () => {

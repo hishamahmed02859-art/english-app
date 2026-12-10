@@ -4,6 +4,7 @@ import { Mic, Square } from 'lucide-react';
 import { Button } from './Button';
 import { Card } from './Card';
 import { speak, startListening } from '../lib/speech';
+import { withMicNotice } from '../lib/micNotice';
 
 export type WordVerdict = 'correct' | 'missed';
 
@@ -51,48 +52,48 @@ export function ShadowingCard({ sentence }: ShadowingCardProps) {
   const [stop, setStop] = useState<(() => void) | null>(null);
   const [micError, setMicError] = useState('');
 
-  const start = () => {
-    setHeard('');
-    setResults(null);
-    setNotUnderstood(false);
-    setMicError('');
-    setListening(true);
-    let captured = '';
-    let errorCode = '';
-    const recognition = startListening(
-      (text) => {
-        captured = text;
-      },
-      () => {
+  const start = () =>
+    withMicNotice(() => {
+      setHeard('');
+      setResults(null);
+      setNotUnderstood(false);
+      setMicError('');
+      setListening(true);
+      let captured = '';
+      let errorCode = '';
+      const recognition = startListening(
+        (text) => {
+          captured = text;
+        },
+        () => {
+          setListening(false);
+          setStop(null);
+          setHeard(captured);
+          if (errorCode) {
+            setNotUnderstood(false);
+            setResults(null);
+            return;
+          }
+          const compared = compareWords(sentence, captured);
+          if (!compared) {
+            setNotUnderstood(true);
+            setResults(null);
+          } else {
+            setNotUnderstood(false);
+            setResults(compared);
+          }
+        },
+        (code) => {
+          errorCode = code;
+          setMicError(code === 'not-allowed' || code === 'service-not-allowed' ? 'denied' : code);
+        },
+      );
+      if (recognition) {
+        setStop(() => () => recognition.stop());
+      } else {
         setListening(false);
-        setStop(null);
-        setHeard(captured);
-        if (errorCode) {
-          setNotUnderstood(false);
-          setResults(null);
-          return;
-        }
-        const compared = compareWords(sentence, captured);
-        if (!compared) {
-          setNotUnderstood(true);
-          setResults(null);
-        } else {
-          setNotUnderstood(false);
-          setResults(compared);
-        }
-      },
-      (code) => {
-        errorCode = code;
-        setMicError(code === 'not-allowed' || code === 'service-not-allowed' ? 'denied' : code);
-      },
-    );
-    if (recognition) {
-      setStop(() => () => recognition.stop());
-    } else {
-      setListening(false);
-    }
-  };
-
+      }
+    }, 'skip');
   const missed = results ? results.filter((entry) => entry.verdict === 'missed') : [];
   const correctCount = results ? results.length - missed.length : 0;
 

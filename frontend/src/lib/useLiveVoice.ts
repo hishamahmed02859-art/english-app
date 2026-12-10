@@ -9,6 +9,7 @@ import {
   startListening,
   stopSpeaking,
 } from './speech';
+import { withMicNotice } from './micNotice';
 
 export interface LiveVoice {
   /** Voice mode is on: the microphone opens, and reopens after each answer. */
@@ -146,17 +147,21 @@ export function useLiveVoice(onUtterance: (text: string) => void): LiveVoice {
       stop();
       return;
     }
-    setNotice('');
-    // Must happen inside the tap: iOS only lets later speech through after this.
-    primeSpeech();
-    const support = recognitionSupport();
-    if (!support.supported) {
-      setNotice(support.reason === 'insecure' ? t('voice.insecure') : t('voice.unsupported'));
-      return;
-    }
-    activeRef.current = true;
-    setActive(true);
-    listenRef.current();
+    // The first microphone use in this browser gets one honest line before it opens.
+    // The button on that line is itself a tap, so iOS still allows the speech that follows.
+    withMicNotice(() => {
+      setNotice('');
+      // Must happen inside the tap: iOS only lets later speech through after this.
+      primeSpeech();
+      const support = recognitionSupport();
+      if (!support.supported) {
+        setNotice(support.reason === 'insecure' ? t('voice.insecure') : t('voice.unsupported'));
+        return;
+      }
+      activeRef.current = true;
+      setActive(true);
+      listenRef.current();
+    });
   }, [stop, t]);
 
   // Leaving the screen must not leave the microphone or a voice running.

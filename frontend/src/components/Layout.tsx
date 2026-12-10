@@ -21,6 +21,7 @@ import { ArabicToggle } from './ArabicToggle';
 import { SpeechRate } from './SpeechRate';
 import { useAuth } from '../contexts/AuthContext';
 import { cn } from '../lib/utils';
+import { MicNoticeGate } from './MicNoticeGate';
 
 const navItems = [
   { to: '/dashboard', key: 'nav.dashboard', icon: Home },
@@ -159,6 +160,8 @@ export function Layout() {
           ))}
         </div>
       </nav>
+
+      <MicNoticeGate />
     </div>
   );
 }

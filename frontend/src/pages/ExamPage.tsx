@@ -10,6 +10,7 @@ import { Skeleton } from '../components/Skeleton';
 import { apiErrorMessage } from '../lib/api';
 import { examsApi } from '../lib/endpoints';
 import { speak, startListening, stopSpeaking } from '../lib/speech';
+import { withMicNotice } from '../lib/micNotice';
 import type { ExamClientItem, ExamResponse } from '../lib/types';
 
 type Kind = 'placement' | 'level' | 'final';
@@ -113,15 +114,17 @@ export function ExamPage({ kind }: { kind: Kind }) {
       setListening(false);
       return;
     }
-    stopSpeaking();
-    const recognition = startListening(
-      (text) => setDraft(text),
-      () => setListening(false),
-    );
-    if (recognition) {
-      recognitionRef.current = recognition;
-      setListening(true);
-    }
+    withMicNotice(() => {
+      stopSpeaking();
+      const recognition = startListening(
+        (text) => setDraft(text),
+        () => setListening(false),
+      );
+      if (recognition) {
+        recognitionRef.current = recognition;
+        setListening(true);
+      }
+    });
   };
 
   const title =

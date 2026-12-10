@@ -19,6 +19,7 @@ import { lessonsApi, tasksApi, vocabularyApi } from '../lib/endpoints';
 import { SpeakButton, SpeakableLines } from '../components/SpeakButton';
 import { VoiceChat } from '../components/VoiceChat';
 import { speak, startListening } from '../lib/speech';
+import { withMicNotice } from '../lib/micNotice';
 import type { LessonDetail } from '../lib/types';
 
 export function LessonPage() {
@@ -75,15 +76,17 @@ export function LessonPage() {
       setMicOn(false);
       return;
     }
-    setMicError('');
-    const recognition = startListening(
-      (transcript) => {
-        setMicOn(false);
-        setAnswer((current) => (current.trim() ? current + ' ' + transcript : transcript));
-      },
-      () => setMicOn(false),
-    );
-    if (recognition) setMicOn(true);
+    withMicNotice(() => {
+      setMicError('');
+      const recognition = startListening(
+        (transcript) => {
+          setMicOn(false);
+          setAnswer((current) => (current.trim() ? current + ' ' + transcript : transcript));
+        },
+        () => setMicOn(false),
+      );
+      if (recognition) setMicOn(true);
+    });
   };
 
   const submitTask = async () => {
