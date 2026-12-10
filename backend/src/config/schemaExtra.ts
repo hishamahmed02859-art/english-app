@@ -58,4 +58,11 @@ export const extraSchemaStatements: string[] = [
     created_at TIMESTAMP DEFAULT NOW()
 )`,
   `CREATE INDEX IF NOT EXISTS idx_videos_level ON videos(level_id)`,
+  // Shared free-tier AI usage, kept per day so a restart does not forget it.
+  `CREATE TABLE IF NOT EXISTS ai_usage (
+    day DATE PRIMARY KEY,
+    requests INTEGER NOT NULL DEFAULT 0,
+    tokens INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT NOW()
+)`,
 ];

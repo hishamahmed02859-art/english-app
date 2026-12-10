@@ -69,6 +69,11 @@ async function getQuestionSet(): Promise<QuestionSet> {
         if (questions.length >= 20) break;
         questions.push(fallback);
       }
+      if (questions.length > generated.length) {
+        console.warn(
+          `[placement] AI returned ${generated.length} questions; filled ${questions.length - generated.length} from the built-in bank`,
+        );
+      }
       questionSet = { questions: normalise(questions).slice(0, 20), source: 'ai', createdAt: Date.now() };
       return questionSet;
     } catch (error) {
@@ -77,6 +82,7 @@ async function getQuestionSet(): Promise<QuestionSet> {
     }
   }
 
+  if (!aiConfigured) console.warn('[placement] AI is not configured; using the built-in question bank');
   questionSet = {
     questions: normalise(PLACEMENT_BANK.map(({ id: _id, ...rest }) => rest)),
     source: 'fallback',

@@ -1,5 +1,6 @@
 import Groq from 'groq-sdk';
 import { AI_NOT_CONFIGURED_MESSAGE, aiConfigured, env } from '../config/env';
+import { query } from '../config/db';
 import { AppError } from '../utils/http';
 
 export interface AiMessage {
@@ -72,6 +73,32 @@ function rollDay(): void {
     usage.requests = 0;
     usage.tokens = 0;
     usage.minuteTokens = [];
+    loadedDay = null;
+  }
+}
+
+let loadedDay: string | null = null;
+
+/**
+ * The day's usage is also kept in Postgres. A redeploy or a free-tier restart
+ * would otherwise forget everything spent so far today, the guard would let
+ * the shared quota run out, and learners would start getting refusals again.
+ */
+async function ensureUsageLoaded(): Promise<void> {
+  rollDay();
+  if (loadedDay === usage.day) return;
+  loadedDay = usage.day;
+  try {
+    const saved = await query<{ requests: number; tokens: number }>(
+      'SELECT requests, tokens FROM ai_usage WHERE day = $1',
+      [usage.day],
+    );
+    if (saved.rows.length > 0) {
+      usage.requests = Math.max(usage.requests, Number(saved.rows[0].requests));
+      usage.tokens = Math.max(usage.tokens, Number(saved.rows[0].tokens));
+    }
+  } catch (error) {
+    console.warn('[ai] could not read the saved usage counters', error);
   }
 }
 
@@ -131,6 +158,12 @@ function recordUsage(messages: AiMessage[], maxTokens: number): void {
   usage.requests += 1;
   usage.tokens += estimate;
   usage.minuteTokens.push({ at: Date.now(), tokens: estimate });
+  void query(
+    `INSERT INTO ai_usage (day, requests, tokens) VALUES ($1, 1, $2)
+     ON CONFLICT (day) DO UPDATE
+       SET requests = ai_usage.requests + 1, tokens = ai_usage.tokens + $2`,
+    [usage.day, estimate],
+  ).catch((error) => console.warn('[ai] could not save the usage counters', error));
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -248,6 +281,7 @@ export async function chatComplete(
 ): Promise<string> {
   const temperature = options.temperature ?? 0.7;
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_TOKENS;
+  await ensureUsageLoaded();
   if (options.interactive === false) {
     // Background work yields to the learner: it waits for a quiet minute and for
     // room inside its own share of the shared budget instead of failing.
