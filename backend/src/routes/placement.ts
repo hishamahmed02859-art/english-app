@@ -80,24 +80,15 @@ function drawPaper(userId: string): PlacementQuestion[] {
     choices.push(...seededPick(inLevel, count, random));
   }
 
-  const speaking = seededPick(
-    byKind('speaking').filter((question) => ORAL_DRAW.includes(question.level)),
-    ORAL_DRAW.length,
-    random,
-  );
-  // One per level, in level order, so the spoken part walks up the same ladder.
-  const speakingInOrder = ORAL_DRAW.map((level) => speaking.find((question) => question.level === level)).filter(
-    (question): question is PlacementQuestion => Boolean(question),
-  );
+  // One item per level, drawn from that level's own items, so the spoken and heard
+  // parts each walk up the same ladder and always total ORAL_DRAW.length items.
+  const onePerLevel = (kind: PlacementKind) =>
+    ORAL_DRAW.map((level) => seededPick(byKind(kind).filter((question) => question.level === level), 1, random)[0]).filter(
+      (question): question is PlacementQuestion => Boolean(question),
+    );
 
-  const listening = seededPick(
-    byKind('listening').filter((question) => ORAL_DRAW.includes(question.level)),
-    ORAL_DRAW.length,
-    random,
-  );
-  const listeningInOrder = ORAL_DRAW.map((level) => listening.find((question) => question.level === level)).filter(
-    (question): question is PlacementQuestion => Boolean(question),
-  );
+  const speakingInOrder = onePerLevel('speaking');
+  const listeningInOrder = onePerLevel('listening');
 
   const ordered = [
     ...choices.map((question) => seededShuffleOptions(question, random)),
