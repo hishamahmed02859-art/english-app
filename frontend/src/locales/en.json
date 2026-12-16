@@ -391,6 +391,8 @@
     "hidden": "Arabic is hidden. Use the eye button to show it."
   },
   "voice": {
+    "micUnsupportedLine": "Voice does not work in this browser. Open the app in Chrome, or type in the box below.",
+    "micDeniedLine": "The microphone permission is blocked. Allow the microphone in this site's settings, or type in the box below.",
     "lessonTitle": "Talk it out",
     "practiceTitle": "Talk about this practice",
     "hint": "Tap the mic and speak English. I will hear you, answer out loud, and we take turns.",

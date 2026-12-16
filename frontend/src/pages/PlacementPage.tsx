@@ -14,6 +14,7 @@ import { apiErrorMessage } from '../lib/api';
 import { placementApi } from '../lib/endpoints';
 import { speak, stopSpeaking } from '../lib/speech';
 import { useLiveVoice } from '../lib/useLiveVoice';
+import { useMicAvailability } from '../lib/useMicAvailability';
 import type { PlacementKind, PlacementQuestion, PlacementResult } from '../lib/types';
 
 type Phase = 'intro' | 'test' | 'result';
@@ -40,6 +41,7 @@ export function PlacementPage() {
 
   const question = questions[index];
   const spoken = question?.kind === 'speaking';
+  const mic = useMicAvailability();
   const voice = useLiveVoice((text) => {
     if (!question) return;
     setAnswers((current) => ({ ...current, [question.id]: text }));
@@ -270,13 +272,17 @@ export function PlacementPage() {
 
         {question.kind === 'speaking' ? (
           <div className="mt-4 space-y-3">
-            <p className="text-sm text-slate-500">{t('placement.speakingHint')}</p>
-            <div className="flex items-center gap-2">
-              <VoiceButtons voice={voice} />
-              <span className="text-xs font-semibold text-slate-500">
-                {voice.listening ? t('voice.listeningNow') : t('placement.speakingPressMic')}
-              </span>
-            </div>
+            {mic === 'ready' || mic === 'checking' ? (
+              <>
+                <p className="text-sm text-slate-500">{t('placement.speakingHint')}</p>
+                <div className="flex items-center gap-2">
+                  <VoiceButtons voice={voice} />
+                  <span className="text-xs font-semibold text-slate-500">
+                    {voice.listening ? t('voice.listeningNow') : t('placement.speakingPressMic')}
+                  </span>
+                </div>
+              </>
+            ) : null}
             <VoiceStatus voice={voice} />
             <textarea
               value={typeof given === 'string' ? given : ''}

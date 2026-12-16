@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Mic, MicOff, PhoneOff } from 'lucide-react';
 import type { LiveVoice } from '../lib/useLiveVoice';
+import { useMicAvailability } from '../lib/useMicAvailability';
 
 /**
  * The microphone button and the end-voice button, shared by every chat screen so
@@ -8,6 +9,9 @@ import type { LiveVoice } from '../lib/useLiveVoice';
  */
 export function VoiceButtons({ voice }: { voice: LiveVoice }) {
   const { t } = useTranslation();
+  const mic = useMicAvailability();
+  // No dead button: where the browser cannot listen, the line below says why instead.
+  if (mic === 'unsupported' || mic === 'insecure' || mic === 'denied') return null;
   return (
     <>
       <button
@@ -46,8 +50,22 @@ export function VoiceButtons({ voice }: { voice: LiveVoice }) {
  */
 export function VoiceStatus({ voice }: { voice: LiveVoice }) {
   const { t } = useTranslation();
+  const mic = useMicAvailability();
+  const micLine =
+    mic === 'unsupported'
+      ? t('voice.micUnsupportedLine')
+      : mic === 'denied'
+        ? t('voice.micDeniedLine')
+        : mic === 'insecure'
+          ? t('voice.insecure')
+          : '';
   return (
     <>
+      {micLine ? (
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold leading-relaxed text-amber-800">
+          {micLine}
+        </p>
+      ) : null}
       {voice.active ? (
         <div className="flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-800">
           <span className={`h-2.5 w-2.5 rounded-full ${voice.listening ? 'animate-ping bg-brand-600' : 'bg-brand-300'}`} />
