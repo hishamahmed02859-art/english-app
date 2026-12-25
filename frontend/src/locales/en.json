@@ -513,6 +513,7 @@
     "deleteButton": "Delete my account for good"
   },
   "landing": {
+    "guestWaking": "Waking the server. The first time can take about a minute. The exercise below works meanwhile.",
     "brand": "English from Zero",
     "brandSub": "A balanced curriculum from A0 to C1",
     "login": "Log in",
@@ -621,8 +622,8 @@
     "bannerCta": "Create an account to keep it"
   },
   "wake": {
-    "warming": "Waking the server, one moment...",
-    "failed": "The server did not wake just now. Try refreshing the page."
+      "warming": "The server sleeps when nobody uses it, and it is waking now. The first open after a quiet spell takes about a minute; after that everything is quick.",
+      "failed": "The server did not wake just now. Try refreshing the page."
   },
   "contact": {
     "title": "Feedback or a problem",
@@ -645,6 +646,47 @@
     "skip": "If you would rather not use the microphone, close this and skip the exercise. Nothing is sent.",
     "start": "Got it, start",
     "dismiss": "Not now"
+  },
+  "demo": {
+      "title": "Try it now, without an account",
+      "note": "One question from the first level. Listen, pick the meaning, and the explanation appears below.",
+      "listen": "Listen",
+      "right": "Correct.",
+      "wrong": "Not quite.",
+      "next": "Another question",
+      "continue": "Continue this lesson without an account",
+      "items": [
+          {
+              "sentence": "Good morning.",
+              "options": [
+                  "A greeting after noon",
+                  "A greeting in the morning",
+                  "Saying goodbye at night"
+              ],
+              "correct": 1,
+              "why": "Good morning is for the morning. After noon it is good afternoon, and at night good evening."
+          },
+          {
+              "sentence": "My name is Ahmed.",
+              "options": [
+                  "I am called Ahmed",
+                  "Are you Ahmed?",
+                  "I come from Ahmed"
+              ],
+              "correct": 0,
+              "why": "My name is gives your name. To ask someone else: What is your name?"
+          },
+          {
+              "sentence": "What is your name?",
+              "options": [
+                  "Where are you from?",
+                  "What is your name?",
+                  "How are you?"
+              ],
+              "correct": 1,
+              "why": "What is your name? asks for the name. Where are you from? asks about the place."
+          }
+      ]
   },
   "seo": {
     "homeTitle": "Learn English from zero to C1, explained in Arabic",

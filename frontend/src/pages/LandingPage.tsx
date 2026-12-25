@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BookOpen, Briefcase, CheckCircle2, Mic, Sparkles, Table2 } from 'lucide-react';
 import { Button } from '../components/Button';
+import { TryItNow } from '../components/TryItNow';
 import { useAuth } from '../contexts/AuthContext';
 import { usePageMeta } from '../lib/usePageMeta';
 import { Navigate } from 'react-router-dom';
@@ -72,9 +73,12 @@ export function LandingPage() {
               </Button>
             </Link>
           </div>
+          {busy ? <p className="mt-2 text-xs font-semibold text-slate-500">{t('landing.guestWaking')}</p> : null}
           {error ? <p className="mt-2 text-xs font-bold text-red-600">{error}</p> : null}
           <p className="mt-3 text-xs font-semibold text-slate-400">{t('landing.heroNote')}</p>
         </section>
+
+        <TryItNow onContinue={() => void tryGuest()} />
 
         <section>
           <h2 className="mb-3 text-lg font-black text-slate-900">{t('landing.whoTitle')}</h2>
