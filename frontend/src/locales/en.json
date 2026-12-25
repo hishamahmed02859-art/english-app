@@ -513,7 +513,7 @@
     "deleteButton": "Delete my account for good"
   },
   "landing": {
-    "guestWaking": "Waking the server. The first time can take about a minute. The exercise below works meanwhile.",
+    "guestWaking": "Waking the server. The first time can take seconds up to a minute. The exercise below works meanwhile.",
     "brand": "English from Zero",
     "brandSub": "A balanced curriculum from A0 to C1",
     "login": "Log in",
@@ -622,7 +622,7 @@
     "bannerCta": "Create an account to keep it"
   },
   "wake": {
-      "warming": "The server sleeps when nobody uses it, and it is waking now. The first open after a quiet spell takes about a minute; after that everything is quick.",
+      "warming": "The server sleeps when nobody uses it, and it is waking now. The first open after a quiet spell takes seconds, up to about a minute; after that everything is quick.",
       "failed": "The server did not wake just now. Try refreshing the page."
   },
   "contact": {
