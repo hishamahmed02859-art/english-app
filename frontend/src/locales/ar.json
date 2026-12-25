@@ -664,7 +664,7 @@
                   "تصبح على خير"
               ],
               "correct": 1,
-              "why": "«Good morning» للصبح بس. بعد الضهر «Good afternoon»، وبالليل «Good evening»."
+              "why": "**Good morning** للصبح بس. بعد الضهر **Good afternoon**، وبالليل **Good evening**."
           },
           {
               "sentence": "My name is Ahmed.",
@@ -674,7 +674,7 @@
                   "أنا من أحمد"
               ],
               "correct": 0,
-              "why": "«My name is» معناها اسمي. لو بتسأل حد عن اسمه: «What is your name?»"
+              "why": "**My name is** معناها اسمي. لو بتسأل حد عن اسمه: **What is your name?**"
           },
           {
               "sentence": "What is your name?",
@@ -684,7 +684,7 @@
                   "إزيك؟"
               ],
               "correct": 1,
-              "why": "«What is your name?» سؤال عن الاسم. «Where are you from?» هي اللي معناها إنت من فين."
+              "why": "**What is your name?** سؤال عن الاسم. **Where are you from?** هي اللي معناها إنت من فين."
           }
       ]
   },

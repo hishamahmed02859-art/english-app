@@ -11,6 +11,29 @@ interface DemoItem {
   why: string;
 }
 
+
+/**
+ * English runs inside an Arabic sentence need their own direction and weight. Quotes
+ * around them were the thing that flipped; the bold marker is set here instead, so the
+ * Latin part keeps its order in both languages.
+ */
+function Why({ text }: { text: string }) {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <span key={index} dir="ltr" className="font-bold text-slate-800">
+            {part}
+          </span>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 /**
  * One real exercise from the first level, on the landing page, before any account:
  * hear the sentence, pick what it means, and read why. It is written from the A0
@@ -84,7 +107,9 @@ export function TryItNow({ onContinue }: { onContinue: () => void }) {
             <p className={`text-sm font-bold ${right ? 'text-emerald-700' : 'text-red-700'}`}>
               {right ? t('demo.right') : t('demo.wrong')}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.why}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              <Why text={item.why} />
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={next}>
                 <RotateCcw size={14} /> {t('demo.next')}

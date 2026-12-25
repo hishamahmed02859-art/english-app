@@ -664,7 +664,7 @@
                   "Saying goodbye at night"
               ],
               "correct": 1,
-              "why": "Good morning is for the morning. After noon it is good afternoon, and at night good evening."
+              "why": "**Good morning** is for the morning. After noon it is **Good afternoon**, and at night **Good evening**."
           },
           {
               "sentence": "My name is Ahmed.",
@@ -674,7 +674,7 @@
                   "I come from Ahmed"
               ],
               "correct": 0,
-              "why": "My name is gives your name. To ask someone else: What is your name?"
+              "why": "**My name is** gives your name. To ask someone else: **What is your name?**"
           },
           {
               "sentence": "What is your name?",
@@ -684,7 +684,7 @@
                   "How are you?"
               ],
               "correct": 1,
-              "why": "What is your name? asks for the name. Where are you from? asks about the place."
+              "why": "**What is your name?** asks for the name. **Where are you from?** asks about the place."
           }
       ]
   },
